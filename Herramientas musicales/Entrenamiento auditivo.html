@@ -91,7 +91,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none;-webkit
 .spk:hover{background:rgba(255,255,255,.4)}.f-S .spk{background:rgba(0,0,0,.1)}.f-S .spk:hover{background:rgba(0,0,0,.2)}
 .spk svg{width:20px;height:20px}
 .slot{position:relative}
-.slot .spk{background:var(--card);color:var(--ink)}.slot .spk:hover{background:var(--line)}
+.slot .spk{background:var(--card);color:var(--ink);width:36px;height:36px;top:4px;right:4px}.slot .spk svg{width:18px;height:18px}.slot .spk+.n{padding-right:34px}.slot .spk:hover{background:var(--line)}
 .slot.ok .spk,.slot.bad .spk{background:var(--bg)}
 .pads.modes{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}.pads.modes .pad b{font-size:23px;line-height:1.1}
 .pad.wrong{opacity:.4}.pad.shk{animation:shake .36s ease}.pad.right{outline:4px solid var(--ok);outline-offset:3px}
@@ -592,7 +592,7 @@ function renderSlots(){
  el.innerHTML=Q.items.map((it,i)=>{const a=Q.ans[i];let c='slot';if(a)c+=' full';if(!Q.done&&i===Q.cur)c+=' cur';if(!Q.done&&Q.wrong)c+=Q.wrong[i]===true?' ok':Q.wrong[i]===false?' bad':'';if(Q.pop===i)c+=' pop';if(Q.shake===i)c+=' shake';if(Q.win)c+=' pop';if(Q.done)c+=Q.res[i]?' ok':' bad';
   const lab=Q.mode==='jam'?'acorde '+(i+1):Q.mode==='bajo'?(S.jamBars===1?'compás '+(i+1):'compases '+(2*i+1)+'–'+(2*i+2)):Q.items.length>1?'acorde '+(i+1):'acorde';
   const sol=Q.done?`<span class="c">${Q.res[i]?'':'era '+it.id+' · '}${nameOf(it)}</span>`:'';
-  const spk=['acorde','progresion','jam'].includes(Q.mode)?`<span class="spk" role="button" aria-label="Escuchar acorde ${i+1}" title="Escuchar este acorde">${SPK}</span>`:'';
+  const spk=['acorde','progresion','jam','bajo'].includes(Q.mode)?`<span class="spk" role="button" aria-label="Escuchar ${Q.mode==='bajo'?'nota':'acorde'} ${i+1}" title="Escuchar ${Q.mode==='bajo'?'esta nota':'este acorde'}">${SPK}</span>`:'';
   return `<button class="${c}" data-i="${i}"${Q.win?` style="animation-delay:${i*70}ms"`:''}>${spk}<span class="n">${lab}</span><b>${a?a.id:'·'}</b>${sol}</button>`}).join('');
  Q.pop=-1;Q.shake=-1;Q.win=false;
 }
@@ -724,7 +724,7 @@ document.addEventListener('pointerup',endDrag);document.addEventListener('pointe
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.tab=b.dataset.t;save();newQ(false)});
 $('#tr').addEventListener('click',e=>{const b=e.target.closest('button');if(b)act(b.dataset.a)});
 $('#pads').addEventListener('click',e=>{if(justDragged)return;const b=e.target.closest('.pad');if(b)pick(+b.dataset.i)});
-$('#slots').addEventListener('click',e=>{if(justDragged)return;const b=e.target.closest('.slot');if(!b)return;const i=+b.dataset.i;if(e.target.closest('.spk')){audition(Q.items[i]);return}if(Q.done)audition(Q.items[i]);else{Q.cur=i;render()}});
+$('#slots').addEventListener('click',e=>{if(justDragged)return;const b=e.target.closest('.slot');if(!b)return;const i=+b.dataset.i;if(e.target.closest('.spk')){if(Q.mode==='bajo'){const go=t=>bass(Q.bm[i],t,0.9,0.36);if(paused&&ctx)preview(go);else{ac();go(ctx.currentTime+0.03)}}else audition(Q.items[i]);return}if(Q.done)audition(Q.items[i]);else{Q.cur=i;render()}});
 $('#fb').addEventListener('click',e=>{const b=e.target.closest('.rc');if(b)audition(Q.items[+b.dataset.i])});
 $('#scaleRow').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setGuess(b.dataset.s)});
 $('#reset').addEventListener('click',()=>{if(!resetArmed){resetArmed=true;$('#reset').textContent='¿Seguro? Pulsa otra vez';return}ST.modes={};ST.items={};saveST();renderStats()});
