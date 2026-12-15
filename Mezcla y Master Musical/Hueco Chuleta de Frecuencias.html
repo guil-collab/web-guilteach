@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hueco · chuleta de frecuencias</title>
+<meta name="claude:search" content="Chuleta interactiva de frecuencias para mezclar música electrónica. Elige varios instrumentos a la vez y un espectro muestra en directo dónde interfieren, cómo cambia con la ecualización típica y qué hacer en cada choque; cada instrumento tiene su ficha con zonas para realzar, atenuar o filtrar. Incluye un mapa del espectro con todos los instrumentos. Interfaz oscura de estudio, parecida a un analizador de espectro o un póster de frecuencias de EQ.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d0f12;--p1:#14171b;--p2:#1a1e23;--p3:#22272e;--ln:#2a3038;--ln2:#3a424d;--ink:#eceef1;--mut:#a0a8b2;--dim:#6f7883;--acc:#f3eee3;--red:#ff4f5e;--ok:#5fd38d;--info:#8b9bb1;--f:'Archivo',system-ui,-apple-system,'Segoe UI',sans-serif;--mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;--r:10px}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:120px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--f);overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,h3{font-stretch:112%;line-height:1.08;margin:0}
+p{margin:0 0 .6em}
+a{color:var(--acc)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+/* ---------- comunes ---------- */
+.top{position:sticky;top:0;z-index:50;background:rgba(16,18,22,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--ln)}
+.topin{margin:0 auto;display:flex;align-items:center;gap:8px 22px;padding:7px 18px;flex-wrap:wrap}
+.brand{display:flex;align-items:baseline;gap:10px;margin-right:auto}
+.brand b{font-size:24px;font-weight:800;font-stretch:125%;line-height:1}
+.brand b i{font-style:normal;color:var(--red)}
+.brand span{color:var(--mut);font-size:13px}
+.tabs{display:flex;gap:2px}
+.tabs a{text-decoration:none;color:var(--mut);padding:7px 15px;border-radius:8px;font-weight:650;font-size:14.5px}
+.tabs a:hover{color:var(--ink);background:var(--p2)}
+.tabs a[aria-current=page]{color:var(--bg);background:var(--acc)}
+main{margin:0 auto;padding:12px 18px 12px}
+.card{background:var(--p1);border:1px solid var(--ln);border-radius:var(--r)}
+.muted{color:var(--mut)}.small{font-size:13px}
+.vhead{display:flex;flex-wrap:wrap;align-items:end;gap:8px 28px;margin:6px 0 14px}
+.vhead h1{font-size:clamp(28px,3.4vw,40px);font-weight:800}
+.vhead p{color:var(--mut);max-width:74ch;margin:0}
+.seg{display:inline-flex;background:var(--p2);border:1px solid var(--ln);border-radius:9px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;color:var(--mut);padding:6px 11px;border-radius:6px;font-size:13.5px;font-weight:650;min-height:34px;white-space:nowrap}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--acc);color:#111}
+.btn{border:1px solid var(--ln2);background:var(--p2);color:var(--ink);border-radius:8px;padding:7px 12px;font-size:13.5px;font-weight:650;min-height:36px;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:var(--p3)}
+.btn[aria-pressed=true]{background:var(--acc);color:#111;border-color:var(--acc)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.lbl{font-size:13px;color:var(--mut);font-weight:650}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:2px 9px;font-size:12.5px;font-weight:750;white-space:nowrap;line-height:1.5}
+.a-cut{background:rgba(255,79,94,.16);color:var(--red)}
+.a-filter{background:repeating-linear-gradient(135deg,rgba(255,79,94,.3) 0 1.5px,rgba(255,79,94,.08) 1.5px 7px);color:var(--red);box-shadow:inset 0 0 0 1px rgba(255,79,94,.35)}
+.a-boost{background:rgba(95,211,141,.16);color:var(--ok)}
+.a-own{background:rgba(243,238,227,.13);color:var(--acc)}
+.a-info{background:rgba(139,155,177,.14);color:var(--info)}
+.readout{position:absolute;pointer-events:none;background:rgba(13,15,18,.96);border:1px solid var(--ln2);border-radius:8px;padding:8px 10px;font-size:13px;min-width:190px;max-width:330px;display:none;z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.readout .rf{font:600 15px var(--mono)}
+.readout .rn{color:var(--mut);margin-bottom:4px}
+.readout .rr{display:flex;align-items:center;gap:6px;line-height:1.6}
+.readout .rr .pill{margin-left:auto}
+.readout .rh{font-size:12px;color:var(--red);font-weight:750;margin-top:5px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:var(--acc);color:#111;padding:10px 16px;border-radius:10px;font-weight:650;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:min(92vw,560px);text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%)}
+@media (max-width:760px){.brand span{display:none}.top{position:static}.topin{padding:8px 12px}main{padding:12px 10px 40px}}
+</style>
+<header class="top">
+  <div class="topin">
+    <div class="brand"><b>Hue<i>c</i>o</b><span>Chuleta de frecuencias para mezcla electrónica</span></div>
+    <nav class="tabs" id="tabs" aria-label="Secciones"><a href="#chuleta" data-v="chuleta">Chuleta</a><a href="#mapa" data-v="mapa">Mapa</a></nav>
+  </div>
+</header>
+<main>
+<!-- ======================= CHULETA ======================= -->
+<style>
+.cpick{display:flex;flex-wrap:wrap;gap:5px 4px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--ln)}
+.cpre{display:contents}
+.cpre button{flex:none;border:1px dashed var(--ln2);background:none;border-radius:20px;font-size:12.5px;font-weight:650;padding:3px 10px;min-height:28px;color:var(--mut)}
+.cpre button:hover:not(:disabled){color:var(--ink);border-color:var(--acc)}
+.cpre button:disabled{opacity:.35;cursor:default}
+.cpick .vsep{width:1px;height:20px;background:var(--ln2);margin:0 6px}
+.cschips{display:contents}
+.cschips button{flex:none;border:1px solid var(--ln2);background:var(--p2);border-radius:20px;font-size:12.5px;font-weight:650;padding:3px 9px 3px 7px;display:flex;gap:5px;align-items:center;min-height:28px;color:var(--mut)}
+.cschips button:hover{color:var(--ink)}
+.cschips button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#111}
+.cschips button[aria-pressed=true] .dot{background:#111}
+.cschips .dot{width:8px;height:8px}
+.cpick .seg{margin-left:auto}
+.cpick .seg button{min-height:28px;padding:4px 10px;font-size:13px}
+.cmain{display:flex;flex-direction:column;gap:0;height:max(640px,calc(100vh - var(--ctop,60px) - 12px))}
+.cspec{overflow:hidden;display:flex;flex-direction:column;flex:none;height:clamp(360px,var(--specP,64%),calc(100% - 130px))}
+.csplit{flex:none;height:14px;cursor:row-resize;display:flex;align-items:center;justify-content:center;touch-action:none;outline:none}
+.csplit::before{content:'';width:54px;height:4px;border-radius:2px;background:var(--ln2);transition:background .15s,width .15s}
+.csplit:hover::before,.csplit.on::before,.csplit:focus-visible::before{background:var(--acc);width:80px}
+.cswrap{position:relative;flex:1;min-height:240px;touch-action:none}
+#csCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+.csint{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;align-items:center;padding:6px 12px;border-top:1px solid var(--ln);min-height:42px;scrollbar-width:thin}
+.csint>*{flex:none}
+.csint .lbl{margin-right:4px}
+.csint button{border:1px solid rgba(255,79,94,.55);background:rgba(255,79,94,.1);border-radius:20px;font-size:12.5px;font-weight:650;padding:3px 10px 3px 8px;display:flex;gap:6px;align-items:center;min-height:28px}
+.csint button span{font-family:var(--mono);font-size:11.5px;color:var(--mut)}
+.csint button:hover{background:rgba(255,79,94,.2)}
+.csint .ok{font-size:13px;color:var(--ok)}
+.cpanel{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+.pin{flex:1;min-height:0;display:flex;flex-direction:column}
+.ptabs{display:flex;gap:4px;flex-wrap:nowrap;overflow-x:auto;padding:8px 12px 0;scrollbar-width:thin}
+.ptabs[hidden]{display:none}
+.ptabs button{flex:none;white-space:nowrap;border:1px solid var(--ln2);background:var(--p2);border-radius:8px 8px 0 0;border-bottom:0;font-size:13px;font-weight:650;padding:5px 10px;display:flex;gap:6px;align-items:center;color:var(--mut);min-height:32px}
+.ptabs button[aria-selected=true]{background:var(--p3);color:var(--ink);box-shadow:inset 0 2px 0 var(--c,var(--acc))}
+.ptabs .x{margin-left:2px;color:var(--dim)}
+.pbody{flex:1;min-height:0;overflow:auto;padding:10px 14px 12px;border-top:1px solid var(--ln)}
+.ptabs[hidden]+.pbody{border-top:0}
+.ph{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;margin-bottom:9px}
+.ph h2{font-size:22px;font-weight:800;line-height:1.1}
+.ph .en{color:var(--mut);font-size:13px}
+.ph .prole{font-size:14px}
+.ph .btn{margin-left:auto;min-height:32px;padding:5px 11px}
+.pkv{display:flex;flex-wrap:wrap;gap:5px}
+.pkv span{background:var(--p2);border:1px solid var(--ln);border-radius:7px;padding:2px 8px;font-size:12.5px}
+.pkv b{color:var(--mut);font-weight:600;margin-right:4px}
+.zl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:7px}
+.zr{background:var(--p2);border:1px solid var(--ln);border-radius:9px;padding:7px 11px 8px;display:flex;flex-direction:column;gap:2px;transition:border-color .15s,background .15s}
+.zr.hot,.zr:hover{border-color:var(--acc);background:var(--p3)}
+.zr.flash{animation:fl 1.2s}
+@keyframes fl{0%,40%{box-shadow:0 0 0 3px var(--acc)}100%{box-shadow:none}}
+.zr .zt{display:flex;align-items:baseline;gap:4px 10px;justify-content:space-between}
+.zr .za{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;margin:1px 0 2px}
+.zr .rng{font:600 12.5px var(--mono);color:var(--mut);white-space:nowrap}
+.zr .zdo{font-size:13px;font-weight:700;color:var(--acc)}
+.zr .zn{font-size:14.5px;font-weight:800;font-stretch:106%}
+.zr .zd{font-size:12.5px;color:var(--mut);line-height:1.38}
+.zr .zd b{color:var(--ink);font-weight:600}
+.ptip{grid-column:1/-1;background:var(--p2);border-left:3px solid var(--c);border-radius:8px;padding:8px 12px;font-size:13px;line-height:1.42;display:flex;align-items:center}
+.pcl{display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:13px}
+.pcl b{color:var(--mut);font-weight:600}
+.pcl button{border:1px solid var(--ln2);background:var(--p2);border-radius:20px;font-size:12.5px;padding:2px 9px 2px 7px;display:flex;gap:5px;align-items:center;min-height:26px}
+.pcl button:hover{border-color:var(--acc)}
+.menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:2px 10px}
+.menu button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:6px 8px;min-height:44px}
+.menu button:hover{background:var(--p2)}
+.menu button b{font-size:14px}
+.menu button small{display:block;color:var(--mut);font-size:12.5px;line-height:1.35}
+.clg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:8px}
+.icl{background:var(--p2);border-radius:9px;padding:9px 12px;border-left:4px solid var(--red)}
+.icl.flash{animation:fl 1.2s}
+.icl .t{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.icl .t b{font-size:15px}
+.icl .rg{font:600 13px var(--mono);color:var(--red);margin:3px 0 1px}
+.icl .oc{font-size:12.5px;color:var(--mut)}
+.icl .bar{height:4px;background:var(--p3);border-radius:3px;overflow:hidden;margin:5px 0 7px}
+.icl .bar i{display:block;height:100%;background:var(--red)}
+.icl p{font-size:13.5px;margin:0 0 4px}
+.icl h4{font-size:12px;color:var(--mut);font-weight:700;margin:6px 0 1px}
+.icl .do button{display:flex;gap:7px;align-items:center;width:100%;text-align:left;border:0;background:none;padding:3px 2px;border-radius:6px;font-size:13px;flex-wrap:wrap}
+.icl .do button:hover{background:var(--p3)}
+.icl .do small{color:var(--mut);margin-left:auto;text-align:right}
+.okl{font-size:13.5px;color:var(--mut);margin-top:8px}
+.okl b{color:var(--ok)}
+.fq .fn{color:var(--mut);font-size:13.5px}
+.fq .fx{font-size:13px;margin:0 0 6px}
+.fq .rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:0 22px}
+.fq .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--ln);font-size:13.5px}
+.fq .row small{color:var(--mut);margin-left:auto}
+@media (max-width:1100px){.cmain{height:auto;gap:10px}.cspec{flex:none;height:auto}.csplit{display:none}.cswrap{flex:none;height:clamp(260px,52vh,420px)}.cpanel{max-height:none}.pbody{overflow:visible}}
+@media (max-width:720px){.cpick{display:block}.cpre,.cschips{display:flex;gap:4px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;margin-bottom:4px}.cpick .vsep{display:none}.ph h2{font-size:21px}.ph .btn{margin-left:0}}
+</style>
+<section id="v-chuleta" class="view" aria-label="Chuleta">
+  <div class="cmain">
+    <div class="card cspec">
+      <div class="cpick">
+        <span class="cpre" id="csPre" role="group" aria-label="Combinaciones rápidas"></span><span class="vsep"></span>
+        <span class="cschips" id="csChips" role="group" aria-label="Instrumentos en el espectro"></span>
+        <div class="seg" id="csMode" role="group" aria-label="Siluetas sin o con ecualización"><button data-m="before">Sin EQ</button><button data-m="after">Con la EQ típica</button></div>
+      </div>
+      <div class="cswrap" id="csWrap"><canvas id="csCanvas" aria-label="Espectro con las siluetas, zonas y choques de los instrumentos elegidos"></canvas><div class="readout" id="csRead"></div></div>
+      <div class="csint" id="csInt"></div>
+    </div>
+    <div class="csplit" id="csSplit" role="separator" aria-orientation="horizontal" tabindex="0" title="Arrastra para cambiar el tamaño de la gráfica (doble clic: restablecer)"></div>
+    <aside class="card cpanel" aria-label="Información"><div class="pin"><div class="ptabs" id="pTabs" role="tablist"></div><div class="pbody" id="pBody"></div></div></aside>
+  </div>
+</section>
+
+<!-- ======================= MAPA ======================= -->
+<style>
+.mapctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:12px}
+.mapgrid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;align-items:start}
+.map{position:relative;padding:10px 14px 12px;user-select:none}
+.mrow{display:grid;grid-template-columns:150px minmax(0,1fr);align-items:center;gap:12px}
+.ml{font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:7px;cursor:pointer;border:0;background:none;text-align:left;padding:0;min-height:40px}
+.ml small{color:var(--mut);font-weight:500;font-size:12px;display:block}
+.ml.lab{cursor:default;color:var(--mut);font-weight:600;font-size:12.5px}
+.mp{position:relative;height:46px}
+.mp svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.mband{display:flex;height:42px}
+.mband div{border-right:1px solid var(--bg);display:flex;flex-direction:column;justify-content:center;padding:0 6px;font-size:12px;line-height:1.2;overflow:hidden;cursor:pointer}
+.mband div b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mband div span{color:var(--mut);white-space:nowrap;font-family:var(--mono);font-size:11px}
+.mband div:hover{filter:brightness(1.25)}
+.mcanvas{height:22px}
+.mcanvas canvas{width:100%;height:100%;display:block;border-radius:3px}
+.mz{position:absolute;bottom:2px;height:7px;border-radius:3px;cursor:pointer;opacity:.95}
+.mz:hover,.mz.act{height:11px;bottom:0;outline:1px solid var(--acc)}
+.maxis{position:relative;height:20px;font:12px var(--mono);color:var(--mut)}
+.maxis span{position:absolute;transform:translateX(-50%)}
+.mcur{position:absolute;top:10px;bottom:10px;width:1px;background:var(--acc);pointer-events:none;display:none;z-index:4}
+.mcur span{position:absolute;top:-2px;left:6px;white-space:nowrap;background:var(--acc);color:#111;font:600 12px var(--mono);padding:2px 6px;border-radius:4px}
+.mrows .mrow{border-top:1px solid var(--ln)}
+.mapdetail{padding:16px;position:sticky;top:calc(var(--hh,66px) + 12px)}
+.mapdetail h2{font-size:22px;font-weight:800;margin:4px 0 6px}
+.mapdetail .rng{font:600 16px var(--mono);color:var(--acc);margin-bottom:8px}
+.mapdetail p{font-size:14.5px}
+.mapdetail .acts{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.legend{display:grid;gap:6px;margin:10px 0;font-size:13.5px}
+.legend span{display:flex;gap:8px;align-items:center}
+.legend i{width:22px;height:7px;border-radius:3px;display:inline-block}
+.chip{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:var(--p2);border:1px solid var(--ln);border-radius:8px;padding:7px 9px;margin-bottom:6px;font-size:13px;min-height:40px}
+.chip:hover{border-color:var(--ln2);background:var(--p3)}
+.chip .k{width:6px;align-self:stretch;border-radius:3px;flex:none}
+.chip .num{margin-left:auto;color:var(--mut);font-size:12px;white-space:nowrap}
+@media (max-width:1100px){.mapgrid{grid-template-columns:minmax(0,1fr)}.mapdetail{position:static}}
+@media (max-width:640px){.mrow{grid-template-columns:86px minmax(0,1fr);gap:6px}.ml small{display:none}.mband div span{display:none}.mband div b{font-size:11px}}
+</style>
+<section id="v-mapa" class="view" hidden aria-label="Mapa del espectro">
+  <div class="vhead"><h1>Mapa del espectro</h1><p>Dónde vive cada sonido de una producción electrónica y cómo se reparte el espacio. Pasa el ratón para leer frecuencias y notas; pulsa una zona o un instrumento para ver qué hacer.</p></div>
+  <div class="mapctl">
+    <div class="seg" id="mapMode" role="group" aria-label="Antes o después"><button data-m="before">Antes: todos ocupan todo</button><button data-m="after">Después: cada uno en su sitio</button></div>
+    <div class="seg" id="mapGroup" role="group" aria-label="Instrumentos"></div>
+    <label class="lbl" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="mapZones" checked style="accent-color:var(--acc);width:16px;height:16px"> Zonas clave</label>
+  </div>
+  <div class="mapgrid">
+    <div class="card map" id="map">
+      <div class="mrow"><div class="ml lab">Bandas</div><div class="mband" id="mapBands"></div></div>
+      <div class="mrow"><div class="ml lab">Notas</div><div class="mcanvas"><canvas id="mapPiano"></canvas></div></div>
+      <div class="mrow"><div class="ml lab">Congestión</div><div class="mcanvas"><canvas id="mapHeat"></canvas></div></div>
+      <div class="mrows" id="mapRows"></div>
+      <div class="mrow"><div></div><div class="maxis" id="mapAxis"></div></div>
+      <div class="mcur" id="mapCur"><span></span></div>
+    </div>
+    <aside class="card mapdetail" id="mapDetail"></aside>
+  </div>
+</section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(() => {
+"use strict";
+// Datos de la guía (generados a partir de Hueco)
+const BANDS = [{"id":"sub","n":"Subgraves","lo":20,"hi":60,"tint":"#ff5f56","what":"Se sienten más que se oyen: la presión del club en el pecho.","mas":"Retumbe, el limitador bombea, se come el margen dinámico.","menos":"Mezcla sin peso en un sistema grande.","quien":"Fundamental del bombo y sub-bajo.","tip":"Solo bombo y bajo. Al resto, filtro paso alto.","w":"Presión, retumbe"},{"id":"bass","n":"Graves","lo":60,"hi":250,"tint":"#ff9f43","what":"Pegada, cuerpo, calidez.","mas":"Retumbante, bola de graves, sin definición.","menos":"Delgada, fría, sin empuje.","quien":"Pegada del bombo, bajo, toms, cuerpo de la caja.","tip":"Aquí se decide el duelo bombo contra bajo.","w":"Pegada, cuerpo"},{"id":"lowmid","n":"Medios-graves","lo":250,"hi":500,"tint":"#ffd34e","what":"El cuerpo de casi todo… y el barro.","mas":"Embarrado, turbio, acartonado.","menos":"Hueca, sin cuerpo.","quien":"Todos. Es la zona más congestionada de la mezcla.","tip":"Recortes anchos y suaves en lo que no es protagonista.","w":"Barro, calidez"},{"id":"mid","n":"Medios","lo":500,"hi":2000,"tint":"#a3e05c","what":"El carácter y el tono de cada sonido.","mas":"Nasal, telefónico, a bocina.","menos":"Vacía, sin definición (medios en \"V\").","quien":"Leads, pads, voz, caja, clap, gruñido del bajo.","tip":"Es lo que se oye en un móvil: cuídalo.","w":"Tono, carácter"},{"id":"himid","n":"Medios-agudos","lo":2000,"hi":5000,"tint":"#3fd6b0","what":"Ataque, presencia, inteligibilidad. El oído es más sensible aquí (≈3–4 kHz).","mas":"Dura, chillona, fatiga enseguida.","menos":"Lejana, apagada.","quien":"Voz, click del bombo, chasquido de caja y clap, leads.","tip":"Unos pocos dB cambian toda la mezcla. La voz manda.","w":"Presencia, ataque"},{"id":"pres","n":"Agudos","lo":5000,"hi":10000,"tint":"#5aa9ff","what":"Definición, brillo, sibilancia.","mas":"Sibilante, estridente.","menos":"Opaca, sin detalle.","quien":"Hi-hats, shakers, sibilancia de la voz.","tip":"No apiles brillo en voz y hats a la vez.","w":"Definición, brillo"},{"id":"air","n":"Aire","lo":10000,"hi":20000,"tint":"#b48cff","what":"Brillo sedoso, sensación de espacio.","mas":"Chisporroteo, ruido, cansancio.","menos":"Cerrada, sin aire.","quien":"Hats, platos, aire de voz y pads.","tip":"Shelfs suaves (+1 a +2 dB), nunca campanas estrechas.","w":"Aire, espacio"}];
+const GROUPS = [{"id":"bat","n":"Batería"},{"id":"gra","n":"Graves"},{"id":"arm","n":"Sintes"},{"id":"voz","n":"Voz"},{"id":"fx","n":"FX"}];
+const INSTR = [{"id":"bombo","n":"Bombo","en":"Kick","g":"bat","c":"#ff5f56","fund":[45,70],"hpf":"HPF 30–40 Hz (24 dB/oct)","lpf":"LPF 8–12 kHz, opcional","env":[[20,-24],[30,-10],[40,-3],[55,0],[70,-2],[100,-6],[150,-11],[250,-15],[320,-14],[500,-20],[1000,-27],[2000,-26],[3500,-22],[6000,-30],[10000,-40],[20000,-58]],"mix":[{"t":"hp","f":40,"s":24},{"t":"pk","f":60,"g":2,"q":1.4},{"t":"pk","f":320,"g":-4,"q":1.6},{"t":"pk","f":3500,"g":2.5,"q":1}],"zones":[{"n":"Bajo la fundamental","lo":20,"hi":40,"k":"cut","d":"Infrasonido que no se oye pero consume margen, y energía que pisa las notas más graves del bajo.","a":"HPF 30–40 Hz","eq":{"t":"hp","f":40,"s":24},"s":"Inaudible: retumbe y bombeo"},{"n":"Peso (fundamental)","lo":45,"hi":70,"k":"fund","d":"La nota del bombo: se siente en el pecho. Afínalo a la tónica o la quinta del tema (La1 = 55 Hz).","a":"+1 a +3 dB, Q 1–1,5","eq":{"t":"pk","f":60,"g":2,"q":1.4},"s":"Presión en el pecho"},{"n":"Pegada","lo":80,"hi":150,"k":"boost","d":"El golpe en el pecho. Demasiado: retumba y pisa al bajo. Poco: bombo sin empuje. Si el bajo también tiene mucho aquí, decide quién manda.","a":"±2 dB, Q 1","eq":{"t":"pk","f":100,"g":1.5,"q":1},"s":"Golpe, empuje"},{"n":"Caja de cartón","lo":250,"hi":500,"k":"cut","d":"Resonancia hueca que lo hace sonar a caja y ensucia los medios-graves de toda la mezcla.","a":"−3 a −6 dB, Q 1,5–3","eq":{"t":"pk","f":320,"g":-4,"q":1.6},"s":"Acartonado, hueco"},{"n":"Click (ataque)","lo":2000,"hi":5000,"k":"boost","d":"El \"tac\" inicial. Hace que el bombo se oiga en altavoces pequeños y atraviese la mezcla.","a":"+2 a +4 dB, Q 1","eq":{"t":"pk","f":3500,"g":2.5,"q":1},"s":"\"Tac\", definición"},{"n":"Agudos sobrantes","lo":9000,"hi":20000,"k":"cut","d":"Brillo o ruido que compite con los hats sin aportar nada al bombo.","a":"LPF 8–12 kHz","eq":{"t":"lp","f":10000,"s":12},"s":"Siseo, ruido"}],"clash":["bajo","toms","perc"],"tip":"Decide quién es el dueño del sub. Si el bombo es largo (estilo 808 o techno), el bajo se aparta; si el bajo es el protagonista, el bombo se acorta y vive de la pegada y el click.","role":"El pulso y el peso del tema. Manda en el grave junto al bajo."},{"id":"bajo","n":"Bajo","en":"Bass / sub","g":"gra","c":"#ff9f43","fund":[40,110],"hpf":"HPF 25–35 Hz","lpf":"Según el sonido: sub puro 100–200 Hz; bajo con carácter, abierto","env":[[20,-26],[30,-10],[40,-2],[55,0],[80,-1],[120,-4],[200,-8],[300,-9],[500,-14],[900,-18],[1500,-24],[3000,-32],[6000,-42],[12000,-55],[20000,-70]],"mix":[{"t":"hp","f":30,"s":24},{"t":"pk","f":55,"g":-5,"q":2.5},{"t":"pk","f":110,"g":-2,"q":1.4},{"t":"pk","f":300,"g":-3,"q":1},{"t":"lp","f":5000,"s":12}],"zones":[{"n":"Sub","lo":30,"hi":60,"k":"fund","d":"Fundamentales de las notas graves (Mi1 = 41 Hz, Fa1 = 44 Hz, La1 = 55 Hz). Siempre en mono.","a":"Paso alto a 25–30 Hz y analizador, no a ciegas","eq":{"t":"hp","f":30,"s":24},"s":"Presión, se siente"},{"n":"Hueco para el bombo","lo":50,"hi":65,"k":"cut","d":"Si comparte zona con el bombo, abre un hueco estrecho justo en su fundamental (o usa sidechain).","a":"−3 a −6 dB, Q 2–4","eq":{"t":"pk","f":55,"g":-5,"q":2.5},"s":"Choca con el bombo"},{"n":"Cuerpo (bajo la pegada)","lo":80,"hi":200,"k":"info","d":"Donde el bajo suena redondo en equipos normales… y donde pega el bombo. Si el bombo manda aquí, baja un poco el bajo; si el bajo es el protagonista, al revés.","a":"±2 dB, Q 1,4, complementario al bombo","eq":{"t":"pk","f":110,"g":-2,"q":1.4},"s":"Redondez, calidez"},{"n":"Barro","lo":200,"hi":400,"k":"cut","d":"Se acumula con pads, voces y el cuerpo de la caja. Turbio.","a":"−2 a −4 dB, Q 1","eq":{"t":"pk","f":300,"g":-3,"q":1},"s":"Turbio, embarrado"},{"n":"Gruñido (definición)","lo":700,"hi":1500,"k":"boost","d":"Armónicos que dejan oír la línea de bajo en móviles y portátiles. Realza o satura para crearlos.","a":"+1 a +3 dB o saturación","eq":{"t":"pk","f":900,"g":1.5,"q":1.2},"s":"Gruñido, definición"},{"n":"Chasquido del filtro","lo":2000,"hi":5000,"k":"info","d":"En bajos acid o reese la resonancia del filtro vive aquí y compite con la voz.","a":"Recorta si choca con la voz","s":"Chasquido, mordida"}],"clash":["bombo","pad","toms","perc"],"tip":"Bajo en mono por debajo de ~120 Hz. Si es complejo, divídelo en dos capas: sub (LPF 100 Hz, mono) y medios (HPF 100 Hz), y ecualiza cada una por separado.","role":"La armonía en el grave. Comparte el sub con el bombo: hay que repartir."},{"id":"caja","n":"Caja","en":"Snare","g":"bat","c":"#f0b545","fund":[150,250],"hpf":"HPF 100–150 Hz","lpf":"Rara vez","env":[[40,-45],[80,-30],[150,-10],[200,-4],[250,-5],[400,-9],[600,-8],[1000,-11],[2000,-9],[3500,-8],[6000,-11],[9000,-14],[14000,-24],[20000,-40]],"mix":[{"t":"hp","f":120,"s":24},{"t":"pk","f":600,"g":-3,"q":1.5},{"t":"pk","f":3000,"g":2,"q":1},{"t":"hs","f":9000,"g":1.5}],"zones":[{"n":"Cuerpo","lo":150,"hi":250,"k":"fund","d":"La \"gordura\" del golpe. Poco: caja fina. Mucho: choca con el bajo.","a":"+1 a +3 dB, Q 1,2","eq":{"t":"pk","f":200,"g":2,"q":1.2},"s":"Gordura, peso"},{"n":"Lata","lo":400,"hi":800,"k":"cut","d":"Sonido acartonado, a lata.","a":"−2 a −4 dB, Q 1,5","eq":{"t":"pk","f":600,"g":-3,"q":1.5},"s":"A lata, acartonado"},{"n":"Chasquido","lo":2000,"hi":5000,"k":"boost","d":"El ataque que la hace cortar la mezcla.","a":"+1 a +3 dB, Q 1","eq":{"t":"pk","f":3000,"g":2,"q":1},"s":"Crack, corte"},{"n":"Bordonera y aire","lo":6000,"hi":12000,"k":"boost","d":"El ruido de la bordonera (en electrónica, la capa de ruido).","a":"Shelf +1 a +2 dB","eq":{"t":"hs","f":9000,"g":1.5},"s":"Chisporroteo, brillo"}],"clash":["clap","perc","voz","bajo"],"tip":"En electrónica caja y clap suelen ir en capas: deja que cada capa aporte una banda (el cuerpo de la caja, el chasquido del clap) y filtra lo que se duplica.","role":"El golpe del 2 y el 4. Cuerpo abajo, chasquido arriba."},{"id":"clap","n":"Clap","en":"Clap","g":"bat","c":"#ffd34e","fund":[1000,2000],"hpf":"HPF 150–250 Hz","lpf":"Rara vez","env":[[40,-46],[100,-32],[200,-20],[400,-12],[600,-9],[900,-3],[1300,0],[2000,-3],[3500,-6],[6000,-10],[10000,-16],[16000,-28],[20000,-40]],"mix":[{"t":"hp","f":180,"s":24},{"t":"pk","f":500,"g":-3,"q":1.5},{"t":"pk","f":1600,"g":2,"q":1},{"t":"pk","f":3000,"g":-1.5,"q":1.2},{"t":"hs","f":9000,"g":1.5}],"zones":[{"n":"Graves inútiles","lo":20,"hi":180,"k":"cut","d":"El clap no tiene nada útil aquí: solo ruido que suma barro.","a":"HPF 150–250 Hz","eq":{"t":"hp","f":180,"s":24},"s":"Ruido, barro"},{"n":"Caja","lo":400,"hi":600,"k":"cut","d":"Resonancia acartonada que se suma a la de pads y bombo.","a":"−2 a −4 dB, Q 1,5","eq":{"t":"pk","f":500,"g":-3,"q":1.5},"s":"Acartonado"},{"n":"Palmada (centro)","lo":1000,"hi":2000,"k":"boost","d":"El centro del clap, lo que lo define.","a":"+1 a +3 dB, Q 1","eq":{"t":"pk","f":1600,"g":2,"q":1},"s":"Palmada, cuerpo"},{"n":"Crujido","lo":2000,"hi":5000,"k":"info","d":"El chasquido de las manos. Compite con la inteligibilidad de la voz.","a":"Recorta 1–2 dB si tapa la voz","eq":{"t":"pk","f":3000,"g":-1.5,"q":1.2},"s":"Crujido, chasquido"},{"n":"Aire","lo":8000,"hi":12000,"k":"boost","d":"Brillo de la cola.","a":"Shelf +1 a +2 dB","eq":{"t":"hs","f":9000,"g":1.5},"s":"Brillo de la cola"}],"clash":["caja","perc","voz","arp"],"tip":"Un poco de reverb corta (con HPF en la reverb) le da tamaño sin ensuciar los medios-graves.","role":"El backbeat de la electrónica. Vive en medios: no necesita graves."},{"id":"rim","n":"Rimshot / clave","en":"Rim","g":"bat","c":"#e8c26a","fund":[400,1000],"hpf":"HPF 200–300 Hz","lpf":"—","env":[[60,-46],[150,-30],[300,-14],[500,-4],[800,-2],[1200,-8],[2500,-12],[4000,-10],[8000,-20],[16000,-34],[20000,-44]],"mix":[{"t":"hp","f":250,"s":24},{"t":"pk","f":3500,"g":1.5,"q":1.2}],"zones":[{"n":"Graves","lo":20,"hi":250,"k":"cut","d":"Nada útil.","a":"HPF 200–300 Hz","eq":{"t":"hp","f":250,"s":24},"s":"Ruido"},{"n":"\"Toc\"","lo":400,"hi":1000,"k":"fund","d":"El tono del golpe de madera.","a":"Ajusta para que no choque con el clap","s":"Madera, tono"},{"n":"Click","lo":3000,"hi":5000,"k":"boost","d":"Definición del golpe.","a":"+1 a +2 dB","eq":{"t":"pk","f":3500,"g":1.5,"q":1.2},"s":"Definición"}],"clash":["clap","perc","cowbell"],"tip":"Ideal para rellenar huecos rítmicos sin sumar graves: si la percusión emborrona, prueba a sustituirla por un rim.","role":"Relleno rítmico ligero, sin graves."},{"id":"hhc","n":"Hi-hat cerrado","en":"Closed hat","g":"bat","c":"#8fd3ff","fund":[7000,12000],"hpf":"HPF 300–600 Hz","lpf":"LPF 15–18 kHz si chisporrotea","env":[[100,-60],[300,-46],[700,-34],[1500,-24],[3000,-14],[5000,-8],[8000,-2],[11000,0],[15000,-5],[20000,-16]],"mix":[{"t":"hp","f":450,"s":24},{"t":"pk","f":4000,"g":-2,"q":2},{"t":"hs","f":10000,"g":1.5}],"zones":[{"n":"Graves y medios inútiles","lo":20,"hi":450,"k":"cut","d":"Por debajo de 300–600 Hz el hat solo aporta ruido y restos de otros golpes del sample.","a":"HPF 300–600 Hz","eq":{"t":"hp","f":450,"s":24},"s":"Ruido, barro"},{"n":"Dureza","lo":3000,"hi":5000,"k":"cut","d":"Si el hat \"pica\" o cansa, está aquí.","a":"−2 a −3 dB, Q 2","eq":{"t":"pk","f":4000,"g":-2,"q":2},"s":"Pica, cansa"},{"n":"Brillo (\"tss\")","lo":7000,"hi":12000,"k":"fund","d":"El sonido característico: la definición del groove.","a":"Shelf +1 a +2 dB si falta","eq":{"t":"hs","f":10000,"g":1.5},"s":"\"Tss\", groove"},{"n":"Aire","lo":12000,"hi":18000,"k":"info","d":"Sedoso. En exceso, chisporroteo.","a":"LPF suave si sobra","s":"Seda o chisporroteo"}],"clash":["hho","shaker","voz","ride"],"tip":"Los hats definen el groove y también la fatiga: mejor uno bien colocado en 8–12 kHz y con HPF alto que muchos brillantes apilados.","role":"El motor del groove en los agudos. Filtra sin miedo por abajo."},{"id":"hho","n":"Hi-hat abierto","en":"Open hat","g":"bat","c":"#5aa9ff","fund":[5000,10000],"hpf":"HPF 400–800 Hz","lpf":"LPF 14–16 kHz si sobra","env":[[100,-58],[300,-44],[700,-30],[1500,-20],[3000,-11],[5000,-5],[7500,-1],[10000,0],[14000,-4],[20000,-14]],"mix":[{"t":"hp","f":600,"s":24},{"t":"pk","f":3500,"g":-3,"q":2},{"t":"hs","f":11000,"g":1}],"zones":[{"n":"Graves inútiles","lo":20,"hi":600,"k":"cut","d":"Ruido y cuerpo que no aportan nada.","a":"HPF 400–800 Hz","eq":{"t":"hp","f":600,"s":24},"s":"Ruido"},{"n":"Dureza","lo":3000,"hi":5000,"k":"cut","d":"Agresividad metálica; además pisa la presencia de la voz.","a":"−2 a −4 dB, Q 2","eq":{"t":"pk","f":3500,"g":-3,"q":2},"s":"Metálico, agresivo"},{"n":"Cuerpo metálico","lo":5000,"hi":9000,"k":"fund","d":"El \"tsss\" del contratiempo. Algo más bajo que el cerrado: así no se pisan.","a":"—","s":"El \"tsss\" del contratiempo"},{"n":"Chisporroteo","lo":14000,"hi":20000,"k":"cut","d":"Exceso de brillo que cansa.","a":"LPF 14–16 kHz o shelf −1 dB","eq":{"t":"lp","f":15000,"s":12},"s":"Cansancio"}],"clash":["hhc","ride","voz","shaker"],"tip":"El abierto en el contratiempo es el motor del house: dale un sitio algo más bajo que el cerrado para que ambos se distingan.","role":"El contratiempo del house. Algo más abajo que el cerrado."},{"id":"ride","n":"Ride / crash","en":"Cymbals","g":"bat","c":"#7fb8e8","fund":[3000,12000],"hpf":"HPF 300–500 Hz","lpf":"LPF 14–16 kHz","env":[[150,-52],[300,-34],[700,-22],[1500,-14],[3000,-6],[5000,-5],[8000,-3],[12000,-4],[16000,-8],[20000,-18]],"mix":[{"t":"hp","f":400,"s":24},{"t":"pk","f":3000,"g":-2,"q":1.5},{"t":"lp","f":14000,"s":12}],"zones":[{"n":"Graves","lo":20,"hi":400,"k":"cut","d":"Nada útil.","a":"HPF 300–500 Hz","eq":{"t":"hp","f":400,"s":24},"s":"Ruido"},{"n":"Campana (\"ping\")","lo":2000,"hi":5000,"k":"info","d":"El ataque del ride. Puede volverse estridente.","a":"−1 a −3 dB si molesta","eq":{"t":"pk","f":3000,"g":-2,"q":1.5},"s":"Ping, estridente"},{"n":"Lavado","lo":8000,"hi":14000,"k":"info","d":"La cola larga: tapa todo el aire de la mezcla si no se controla.","a":"Volumen y LPF antes que EQ","s":"Cola que tapa el aire"}],"clash":["hho","hhc","voz"],"tip":"Los crash y los ride largos son los que más \"lavan\" la mezcla: úsalos con moderación y filtra sus graves sin miedo.","role":"Movimiento y brillo largo. Tiende a tapar el aire."},{"id":"toms","n":"Toms","en":"Toms","g":"bat","c":"#e07a5f","fund":[80,250],"hpf":"HPF 60–80 Hz","lpf":"—","env":[[30,-40],[60,-18],[90,-3],[130,0],[200,-4],[350,-10],[600,-16],[1200,-22],[3000,-18],[5000,-22],[10000,-36],[20000,-55]],"mix":[{"t":"hp","f":70,"s":24},{"t":"pk","f":400,"g":-3,"q":1.4},{"t":"pk","f":4000,"g":2,"q":1.2}],"zones":[{"n":"Cuerpo","lo":80,"hi":250,"k":"fund","d":"Según la afinación. Los toms graves compiten con bombo y bajo.","a":"Afina en la tonalidad","s":"Tono, peso"},{"n":"Barro","lo":300,"hi":600,"k":"cut","d":"Resonancia acartonada.","a":"−2 a −4 dB, Q 1,4","eq":{"t":"pk","f":400,"g":-3,"q":1.4},"s":"Acartonado"},{"n":"Ataque","lo":3000,"hi":5000,"k":"boost","d":"La baqueta: definición.","a":"+1 a +3 dB","eq":{"t":"pk","f":4000,"g":2,"q":1.2},"s":"Baqueta, definición"}],"clash":["bombo","bajo","caja"],"tip":"Los toms de 808 son prácticamente bombos afinados: trátalos como tal y deja que bombo y bajo manden en el grave.","role":"Rellenos con tono propio: compiten con bombo y bajo."},{"id":"perc","n":"Percusión (congas, bongos)","en":"Percussion","g":"bat","c":"#a3e05c","fund":[150,400],"hpf":"HPF 80–120 Hz","lpf":"—","env":[[50,-44],[100,-24],[180,-6],[250,0],[350,-3],[500,-8],[800,-12],[1500,-16],[3000,-13],[5000,-18],[10000,-30],[20000,-48]],"mix":[{"t":"hp","f":100,"s":24},{"t":"pk","f":450,"g":-3,"q":1.4},{"t":"pk","f":3000,"g":1.5,"q":1}],"zones":[{"n":"Graves","lo":20,"hi":100,"k":"cut","d":"No aportan y se suman al bajo.","a":"HPF 80–120 Hz","eq":{"t":"hp","f":100,"s":24},"s":"Retumbe"},{"n":"Cuerpo","lo":150,"hi":400,"k":"fund","d":"El tono de la conga. Cuidado con el cuerpo del clap y el barro general.","a":"—","s":"Tono de la conga"},{"n":"Bocina","lo":400,"hi":700,"k":"cut","d":"Sonido acartonado; deja sitio al clap y la voz.","a":"−2 a −4 dB, Q 1,4","eq":{"t":"pk","f":450,"g":-3,"q":1.4},"s":"Acartonado, nasal"},{"n":"Slap (ataque)","lo":2000,"hi":5000,"k":"boost","d":"El golpe de la mano: groove y definición.","a":"+1 a +2 dB","eq":{"t":"pk","f":3000,"g":1.5,"q":1},"s":"Golpe de mano"}],"clash":["clap","caja","bajo","bombo"],"tip":"Pánea la percusión fuera del centro: el centro es para bombo, bajo, caja y voz.","role":"Groove y color en medios. Mejor fuera del centro."},{"id":"cowbell","n":"Cencerro","en":"Cowbell","g":"bat","c":"#c9d36a","fund":[500,900],"hpf":"HPF 300 Hz","lpf":"—","env":[[100,-52],[300,-28],[540,0],[800,-1],[1100,-10],[1600,-8],[2500,-14],[4000,-18],[8000,-30],[20000,-50]],"mix":[{"t":"hp","f":300,"s":24},{"t":"pk","f":3000,"g":-2,"q":1.5}],"zones":[{"n":"Tono","lo":500,"hi":900,"k":"fund","d":"El de la 808 son dos tonos: 540 y 800 Hz.","a":"—","s":"Tono metálico"},{"n":"Dureza","lo":2000,"hi":4000,"k":"cut","d":"Se vuelve chillón enseguida.","a":"−1 a −3 dB","eq":{"t":"pk","f":3000,"g":-2,"q":1.5},"s":"Chillón"}],"clash":["rim","arp","lead"],"tip":"Tiene tono propio: elige o afina el cencerro para que no desafine con la armonía.","role":"Acento con tono propio: cuidado con la afinación."},{"id":"shaker","n":"Shaker","en":"Shaker","g":"bat","c":"#9fe0e0","fund":[4000,12000],"hpf":"HPF 500–1000 Hz","lpf":"LPF 15 kHz","env":[[200,-56],[600,-40],[1500,-24],[3000,-12],[5000,-4],[8000,0],[12000,-3],[16000,-10],[20000,-20]],"mix":[{"t":"hp","f":800,"s":24},{"t":"lp","f":15000,"s":12}],"zones":[{"n":"Todo lo de abajo","lo":20,"hi":800,"k":"cut","d":"Filtra sin miedo.","a":"HPF 500–1000 Hz","eq":{"t":"hp","f":800,"s":24},"s":"Ruido"},{"n":"Cuerpo","lo":4000,"hi":8000,"k":"fund","d":"El grano del shaker; comparte zona con la sibilancia.","a":"—","s":"Grano"},{"n":"Brillo","lo":10000,"hi":14000,"k":"info","d":"Chispa.","a":"—","s":"Chispa"}],"clash":["hhc","hho","voz"],"tip":"Si ya tienes hats a semicorcheas, el shaker suma más fatiga que groove: pruébalo bajo y paneado.","role":"Textura en agudos. Suma fatiga con facilidad."},{"id":"pad","n":"Pad","en":"Pad","g":"arm","c":"#b48cff","fund":[110,1000],"hpf":"HPF 150–300 Hz","lpf":"Rara vez","env":[[40,-30],[70,-14],[110,-4],[200,-1],[350,0],[600,-3],[1000,-6],[2000,-9],[3500,-13],[6000,-18],[10000,-24],[16000,-34],[20000,-46]],"mix":[{"t":"hp","f":250,"s":24},{"t":"pk","f":450,"g":-3.5,"q":0.8},{"t":"pk","f":1300,"g":-3,"q":1},{"t":"pk","f":2500,"g":-3.5,"q":1.2},{"t":"hs","f":9000,"g":2}],"zones":[{"n":"Graves sobrantes","lo":20,"hi":250,"k":"cut","d":"Las notas graves del acorde se pelean con bajo y bombo. Casi siempre fuera.","a":"HPF 150–300 Hz (en contexto)","eq":{"t":"hp","f":250,"s":24},"s":"Bola de graves"},{"n":"Barro","lo":200,"hi":500,"k":"cut","d":"La zona más congestionada de la mezcla: el pad es el primer sospechoso.","a":"−2 a −4 dB, Q 0,7–1","eq":{"t":"pk","f":450,"g":-3.5,"q":0.8},"s":"Turbio, nube"},{"n":"Calidez","lo":500,"hi":1000,"k":"fund","d":"Donde vive la armonía del pad. Respétala.","a":"—","s":"Armonía, calor"},{"n":"Centro de clap y arpegio","lo":1000,"hi":1700,"k":"cut","d":"Si el clap o un arpegio definen aquí, el pad les deja el sitio con un recorte ancho.","a":"−2 a −3 dB, Q 1","eq":{"t":"pk","f":1300,"g":-3,"q":1},"s":"Tapa ataques"},{"n":"Hueco para la voz","lo":1500,"hi":4000,"k":"cut","d":"EQ complementaria: baja aquí lo que la voz necesita.","a":"−2 a −4 dB, Q 1–1,5","eq":{"t":"pk","f":2500,"g":-3.5,"q":1.2},"s":"Tapa la voz"},{"n":"Aire","lo":8000,"hi":14000,"k":"boost","d":"Shelf suave para que brille sin ocupar.","a":"Shelf +1 a +2 dB","eq":{"t":"hs","f":9000,"g":2},"s":"Brillo, apertura"}],"clash":["bajo","voz","arp","lead","clap"],"tip":"Un pad es un colchón: ocupa mucho y aporta poco en cada banda. Estréchalo (HPF alto, recortes anchos) y ábrelo en estéreo para dejar el centro y el grave a los protagonistas.","role":"El colchón armónico. Ocupa mucho: hay que estrecharlo."},{"id":"lead","n":"Lead","en":"Lead synth","g":"arm","c":"#2fbf9a","fund":[300,1500],"hpf":"HPF 200–300 Hz","lpf":"LPF 10–14 kHz","env":[[80,-44],[150,-28],[250,-14],[400,-6],[700,-1],[1200,0],[2000,-3],[3000,-5],[5000,-9],[8000,-15],[12000,-22],[20000,-40]],"mix":[{"t":"hp","f":250,"s":24},{"t":"pk","f":1200,"g":1.5,"q":1},{"t":"pk","f":2800,"g":-2.5,"q":1.5},{"t":"lp","f":12000,"s":12}],"zones":[{"n":"Graves inútiles","lo":20,"hi":250,"k":"cut","d":"Por debajo de su nota más grave solo hay ruido y barro.","a":"HPF 200–300 Hz","eq":{"t":"hp","f":250,"s":24},"s":"Barro"},{"n":"Carácter","lo":700,"hi":1600,"k":"boost","d":"Su identidad: lo que hace que se reconozca.","a":"+1 a +2 dB, Q 1","eq":{"t":"pk","f":1200,"g":1.5,"q":1},"s":"Identidad, tono"},{"n":"Mordida","lo":2000,"hi":5000,"k":"cut","d":"Si suena a la vez que la voz, recorta aquí; si va solo, realza.","a":"±2 a 3 dB, Q 1,5","eq":{"t":"pk","f":2800,"g":-2.5,"q":1.5},"s":"Presencia, mordida"},{"n":"Aspereza de las sierras","lo":5000,"hi":8000,"k":"info","d":"Las ondas de sierra pueden volverse ásperas aquí.","a":"Recorte suave o LPF","s":"Áspero, sierra"}],"clash":["voz","pad","arp"],"tip":"Lead y voz rara vez deberían sonar a la vez en el mismo registro: si coinciden, el arreglo (pregunta y respuesta) arregla más que el EQ.","role":"La melodía protagonista. Compite con la voz en presencia."},{"id":"arp","n":"Pluck / arpegio","en":"Pluck / arp","g":"arm","c":"#3fd6b0","fund":[400,1200],"hpf":"HPF 200–400 Hz","lpf":"LPF 10–12 kHz","env":[[100,-44],[200,-26],[300,-14],[500,-5],[800,-1],[1200,0],[2000,-4],[3500,-7],[6000,-12],[10000,-20],[20000,-40]],"mix":[{"t":"hp","f":300,"s":24},{"t":"pk","f":900,"g":1.5,"q":1},{"t":"pk","f":1700,"g":-2,"q":1.5},{"t":"pk","f":2800,"g":-2.5,"q":1.5},{"t":"lp","f":12000,"s":12}],"zones":[{"n":"Graves inútiles","lo":20,"hi":300,"k":"cut","d":"Barro que no aporta a un sonido corto.","a":"HPF 200–400 Hz","eq":{"t":"hp","f":300,"s":24},"s":"Barro"},{"n":"Cuerpo","lo":600,"hi":1200,"k":"boost","d":"Donde el arpegio tiene su sitio: sus notas fundamentales.","a":"+1 a +2 dB","eq":{"t":"pk","f":900,"g":1.5,"q":1},"s":"Notas, tono"},{"n":"Centro del clap","lo":1400,"hi":2000,"k":"cut","d":"Deja paso a la palmada del clap.","a":"−1 a −2 dB, Q 1,5","eq":{"t":"pk","f":1700,"g":-2,"q":1.5},"s":"Compite con el clap"},{"n":"Ataque","lo":2000,"hi":5000,"k":"info","d":"Define el pluck pero compite con la voz.","a":"Recorta 2–3 dB si hay voz","eq":{"t":"pk","f":2800,"g":-2.5,"q":1.5},"s":"Pluck, definición"},{"n":"Brillo sobrante","lo":10000,"hi":20000,"k":"cut","d":"Deja el aire a los hats.","a":"LPF 10–12 kHz","eq":{"t":"lp","f":12000,"s":12},"s":"Chisporroteo"}],"clash":["voz","pad","clap"],"tip":"Un arpegio en una octava distinta a la voz convive mucho mejor que cualquier EQ.","role":"Movimiento armónico en medios. Mejor en otra octava que la voz."},{"id":"voz","n":"Voz","en":"Vocal","g":"voz","c":"#ff79c6","fund":[100,1000],"hpf":"HPF 80–150 Hz","lpf":"—","env":[[50,-46],[90,-24],[130,-10],[200,-3],[300,-1],[500,-2],[900,-4],[1500,-7],[2500,-6],[3200,-5],[5000,-10],[7000,-11],[10000,-18],[14000,-26],[20000,-44]],"mix":[{"t":"hp","f":120,"s":24},{"t":"pk","f":300,"g":-2.5,"q":1.2},{"t":"pk","f":3000,"g":3,"q":1},{"t":"pk","f":7000,"g":-3,"q":3},{"t":"hs","f":12000,"g":2}],"zones":[{"n":"Golpes y retumbe","lo":20,"hi":100,"k":"cut","d":"Popeos, vibraciones del pie de micro, ruido de sala.","a":"HPF 80–150 Hz","eq":{"t":"hp","f":120,"s":24},"s":"Popeos, retumbe"},{"n":"Cuerpo (proximidad)","lo":120,"hi":250,"k":"info","d":"Calidez. En exceso, voz embotada.","a":"—","s":"Calidez, cercanía"},{"n":"Barro","lo":250,"hi":500,"k":"cut","d":"Sonido a caja, a habitación pequeña.","a":"−2 a −3 dB, Q 1,2","eq":{"t":"pk","f":300,"g":-2.5,"q":1.2},"s":"A caja, a habitación"},{"n":"Nasal","lo":800,"hi":1500,"k":"cut","d":"Si suena a megáfono o teléfono, está aquí.","a":"−1 a −3 dB, Q 2","eq":{"t":"pk","f":1000,"g":-2,"q":2},"s":"Telefónico, nasal"},{"n":"Presencia","lo":2000,"hi":5000,"k":"boost","d":"Las consonantes: aquí se entiende la letra. Es la zona más sensible del oído.","a":"+2 a +4 dB, Q 1","eq":{"t":"pk","f":3000,"g":3,"q":1},"s":"Inteligibilidad"},{"n":"Sibilancia","lo":5000,"hi":9000,"k":"cut","d":"Eses y ches. Mejor un de-esser (dinámico) que un recorte fijo.","a":"De-esser; o −2 a −4 dB, Q 3","eq":{"t":"pk","f":7000,"g":-3,"q":3},"s":"Eses que pinchan"},{"n":"Aire","lo":10000,"hi":16000,"k":"boost","d":"Shelf suave para acercarla y darle brillo.","a":"Shelf +1 a +3 dB","eq":{"t":"hs","f":12000,"g":2},"s":"Brillo, cercanía"}],"clash":["pad","lead","arp","clap","hhc"],"tip":"La voz manda: todo lo que suena a la vez debe dejarle sitio en 1–5 kHz. Mejor bajar 3 dB al pad que subir 6 dB a la voz.","role":"La protagonista. Todo lo demás le deja sitio en 1–5 kHz."},{"id":"fx","n":"FX / risers","en":"FX","g":"fx","c":"#c4c9d0","fund":[200,16000],"hpf":"HPF 200–500 Hz (automatizable)","lpf":"Automatizable","env":[[30,-30],[60,-14],[150,-8],[400,-5],[1000,-4],[3000,-3],[8000,-3],[14000,-6],[20000,-14]],"mix":[{"t":"hp","f":300,"s":24}],"zones":[{"n":"Graves acumulados","lo":20,"hi":300,"k":"cut","d":"Los risers de ruido blanco acumulan graves que ensucian el drop.","a":"HPF 200–500 Hz","eq":{"t":"hp","f":300,"s":24},"s":"Ensucia el drop"},{"n":"Barrido","lo":300,"hi":16000,"k":"info","d":"Automatiza el HPF o el LPF para crear tensión antes del drop.","a":"Automatización","s":"Tensión"}],"clash":["hho","ride","pad"],"tip":"Un riser no necesita graves para crear tensión: el barrido de un filtro hace el trabajo.","role":"Tensión y transiciones. No necesita graves."}];
+const PAIRS = {"bajo|bombo":"El duelo clásico. Elige dueño y reparte: aquí el bombo manda en 55–150 Hz (fundamental y pegada) y el bajo en el sub más profundo y en sus armónicos. Paso alto al bombo en 40 Hz, hueco estrecho en el bajo en 55 Hz y algo menos de bajo en la pegada. Lo que quede se separa en el tiempo: sidechain o patrón.","bajo|pad":"Filtro paso alto al pad (150–300 Hz): con un bajo presente, las notas graves del pad sobran.","bombo|pad":"Paso alto al pad: no tiene nada que hacer en el sub.","pad|voz":"EQ complementaria en 2–4 kHz: baja el pad donde la voz tiene su presencia.","arp|voz":"Recorta el arpegio en 2–3 kHz o súbelo una octava: la voz manda.","lead|voz":"Recorta el lead en 2–3 kHz o haz que se alternen (pregunta y respuesta).","clap|perc":"Separa cuerpos: paso alto y recorte en 400–500 Hz a la percusión; el clap define en 1–2 kHz.","hhc|hho":"Alturas distintas: el cerrado arriba (8–12 kHz) y el abierto con algo más de cuerpo metálico (5–9 kHz).","hho|voz":"Sibilancia y hats comparten 5–9 kHz: no realces aire en los dos.","hhc|voz":"Sibilancia y hats comparten 5–9 kHz: no realces aire en los dos.","clap|voz":"Ambos tienen presencia en 2–4 kHz: si la letra se pierde, recorta el crujido del clap.","bombo|perc":"Fuera los graves de la percusión (paso alto 80–120 Hz).","bajo|perc":"Paso alto a la percusión: el cuerpo de las congas no debe sumarse al bajo.","bajo|voz":"Paso alto a la voz (100–120 Hz) y recorte de barro en 250–400 Hz.","arp|pad":"Dos sintes armónicos: uno más abajo y otro más arriba. Recorta el pad donde el arpegio tiene su carácter (≈1–1,5 kHz), o al revés.","bombo|clap":"Raro, salvo por los cuerpos: paso alto al clap.","arp|clap":"Ambos viven en 1–3 kHz: deja el ataque a uno de los dos.","clap|pad":"Recorta el pad alrededor de 1–1,5 kHz o deja que el clap mande en su centro.","arp|bajo":"Paso alto al arpegio (300 Hz): no necesita graves.","hho|perc":"Rara vez chocan; si lo hacen, paso alto más alto al hat.","bajo|clap":"Paso alto al clap: su cuerpo no debe sumarse al bajo.","pad|perc":"Recorta el barro del pad (400 Hz) o el de la percusión: no pueden mandar los dos.","hhc|pad":"Si el pad lleva mucho aire, baja su shelf o sube el paso alto de los hats.","hho|pad":"Si el pad lleva mucho aire, baja su shelf o sube el paso alto de los hats."};
+const PAIR_FALLBACK = "Decide quién manda en esa zona y recorta al otro, o cambia el arreglo (octava, momento, paneo).";
+const RULES = [["Cada elemento necesita su sitio","Antes de tocar el EQ, decide quién manda en cada banda. Si todos mandan, no manda nadie."],["El sub es para bombo y bajo","Al resto, filtro paso alto con criterio: escuchando en contexto, no en solo."],["Recorta antes de realzar","Recortes estrechos para quitar problemas; realces anchos y suaves para dar carácter."],["EQ complementaria","Lo que realzas en uno, recórtalo en el que compite a esa misma frecuencia."],["Ecualiza en contexto","El botón de solo engaña: un pad que suena delgado en solo puede ser perfecto en la mezcla."],["Afina bombo y bajo","Un bombo en la tonalidad (tónica o quinta) se lleva mucho mejor con el bajo."],["Graves en mono","Por debajo de 100–150 Hz, todo en el centro: el club es mono en el grave."],["Iguala el volumen al comparar","Lo que suena más fuerte parece mejor. Compara siempre al mismo nivel."],["1–5 kHz es la zona sensible","El oído es más sensible ahí: unos pocos dB cambian toda la mezcla y producen fatiga."],["Comprueba en varios sistemas","Club, auriculares, portátil y móvil. Si funciona en todos, funciona."],["Usa referencias","Compara con temas del género a volumen igualado: tu oído se adapta en minutos."],["El arreglo es el mejor EQ","Si dos sonidos chocan, quizá uno sobra, o debe ir en otra octava u otro momento."]];
+const QREF = [["Q 0,3–0,7","Muy ancho","Color general, inclinar el tono de un sonido."],["Q 0,7–1,5","Musical","Realces y recortes de carácter."],["Q 2–5","Localizado","Huecos concretos (la fundamental del bombo en el bajo)."],["Q 6–15","Quirúrgico","Resonancias, pitidos, notas que retumban."]];
+const SLOPES = [["12 dB/oct","Suave","Pads, voces: un corte natural."],["24 dB/oct","Estándar","El filtro de trabajo para limpiar graves."],["48 dB/oct","Radical","Limpiar el sub o separar capas de bajo."]];
+const GAINS = [["Realces","+1 a +4 dB","Si necesitas más de +6 dB, quizá el sonido no es el adecuado."],["Recortes","−2 a −8 dB","Se pueden permitir más, sobre todo si son estrechos."],["Shelfs de aire","+1 a +3 dB","Siempre suaves."]];
+const DIAG = [{"p":"Bombo y bajo se emborronan","c":"Comparten la misma zona (40–120 Hz) al mismo tiempo.","s":["Elige dueño de cada octava del grave.","Hueco estrecho en el bajo en la fundamental del bombo: −3 a −6 dB, Q 2–4.","Paso alto al bombo bajo su fundamental (30–40 Hz) y al bajo en 25–30 Hz.","Afina bombo y bajo a la tonalidad.","Separa en el tiempo: sidechain o un patrón de bajo a contratiempo."],"f":[40,120],"links":["bombo","bajo"]},{"p":"La mezcla suena embarrada, turbia","c":"Acumulación en 200–500 Hz: cada pista aporta un poco y la suma es barro.","s":["Paso alto a todo lo que no sea bombo y bajo.","Recortes anchos de −2 a −4 dB en 250–450 Hz en pads, voces, leads y cajas.","Busca resonancias con la técnica del barrido."],"f":[200,500],"links":["pad","voz","clap"]},{"p":"El bombo no se oye en el móvil o el portátil","c":"Los altavoces pequeños no reproducen por debajo de 150–300 Hz.","s":["Realza el click en 2–5 kHz.","Crea armónicos en 100–200 Hz con saturación.","Comprueba con el simulador \"Móvil\" del laboratorio."],"f":[2000,5000],"links":["bombo"]},{"p":"El bajo desaparece en altavoces pequeños","c":"Toda su energía está en el sub, sin armónicos.","s":["Saturación o realce en 700 Hz–1,5 kHz.","Añade una capa de medios con paso alto en 100 Hz."],"f":[700,1500],"links":["bajo"]},{"p":"La voz queda enterrada","c":"Pads, leads y arpegios ocupan su zona de presencia (1–5 kHz).","s":["EQ complementaria: −2 a −4 dB en 2–4 kHz a pads y leads.","+2 a +3 dB en 3 kHz a la voz.","Paso alto a la voz en 100–120 Hz.","Sidechain suave de los pads a la voz (dinámica)."],"f":[1000,5000],"links":["voz","pad","arp"]},{"p":"La mezcla es chillona y cansa","c":"Exceso en 2–5 kHz, normalmente por realces acumulados.","s":["Recortes en hats, leads de sierra y clap.","Revisa cuántas pistas tienen realces en esa zona.","Compara con una referencia a volumen igualado."],"f":[2000,5000],"links":["hhc","hho","lead","clap"]},{"p":"Suena opaca, sin brillo","c":"Falta 8–16 kHz o hay filtros paso bajo demasiado agresivos.","s":["Shelf suave de +1 a +2 dB a 10–12 kHz en voz o pads.","Revisa los paso bajo de los sintes."],"f":[8000,16000],"links":["voz","pad"]},{"p":"Las eses pinchan","c":"Sibilancia de la voz (5–9 kHz) sumada a hats en la misma zona.","s":["De-esser en la voz.","No realces el aire de voz y hats a la vez.","Baja los hats en 6–8 kHz."],"f":[5000,9000],"links":["voz","hhc","hho"]},{"p":"En el club retumba o el limitador bombea","c":"Sub acumulado o infrasonido.","s":["Paso alto en 25–30 Hz al bombo y al bajo.","Paso alto al resto.","Graves en mono.","Revisa el analizador por debajo de 40 Hz."],"f":[20,60],"links":["bombo","bajo"]},{"p":"La caja o el clap suenan finos","c":"Falta cuerpo en 150–250 Hz o el paso alto está demasiado arriba.","s":["Realza +2 dB en 180–220 Hz.","Haz una capa con una caja de más cuerpo.","Baja el paso alto."],"f":[150,250],"links":["caja","clap"]},{"p":"Todo suena, pero nada destaca","c":"Se ha ecualizado todo igual y nadie tiene un sitio propio.","s":["Decide 2 o 3 protagonistas por sección.","Quítale a los secundarios lo que necesitan los protagonistas.","Recuerda: el arreglo es el mejor EQ."],"f":[20,20000],"links":["pad","voz","bombo"]}];
+
+// ============================================================
+// NÚCLEO
+// ============================================================
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const FMIN = 20, FMAX = 20000, LN = Math.log(FMAX / FMIN);
+const fx = f => Math.log(f / FMIN) / LN;
+const xf = x => FMIN * Math.exp(x * LN);
+const midiHz = m => 440 * Math.pow(2, (m - 69) / 12);
+const dbg = db => Math.pow(10, db / 20);
+const pdb = p => 10 * Math.log10(p + 1e-14);
+const INS = id => INSTR.find(i => i.id === id);
+const MAJOR = [20,50,100,200,500,1000,2000,5000,10000,20000];
+const GRIDF = [20,30,40,50,60,70,80,90,100,200,300,400,500,600,700,800,900,1000,2000,3000,4000,5000,6000,7000,8000,9000,10000,20000];
+
+function fmtHz(f, unit){
+  unit = unit === undefined ? true : unit;
+  if (f >= 1000){ const k = f / 1000; return (k % 1 < 0.05 || k >= 10 && k % 1 < 0.1 ? Math.round(k).toString() : k.toFixed(1).replace('.', ',')) + (unit ? ' kHz' : 'k'); }
+  return Math.round(f) + (unit ? ' Hz' : '');
+}
+function fmtRange(lo, hi){
+  if (lo >= 1000) return fmtHz(lo, false).replace('k', '') + '–' + fmtHz(hi);
+  if (hi >= 1000) return fmtHz(lo) + '–' + fmtHz(hi);
+  return Math.round(lo) + '–' + fmtHz(hi);
+}
+const fmtDb = g => (g > 0 ? '+' : g < 0 ? '−' : '') + Math.abs(g).toFixed(1).replace('.', ',') + ' dB';
+const NOTE_EN = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const NOTE_ES = ['Do','Do#','Re','Re#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'];
+function noteOf(f){
+  const m = Math.round(69 + 12 * Math.log2(f / 440)), o = Math.floor(m / 12) - 1, n = ((m % 12) + 12) % 12;
+  return {en:NOTE_EN[n] + o, es:NOTE_ES[n] + o};
+}
+const bandOf = f => BANDS.find(b => f >= b.lo && f < b.hi) || BANDS[BANDS.length - 1];
+function parseHz(s){
+  const m = String(s).trim().toLowerCase().replace(',', '.').match(/^(\d+(?:\.\d+)?)\s*(k|khz|hz)?$/);
+  if (!m) return null;
+  let v = parseFloat(m[1]); if (m[2] && m[2][0] === 'k') v *= 1000;
+  return v >= 15 && v <= 22000 ? v : null;
+}
+function parseRange(q){
+  const m = String(q).trim().toLowerCase().replace(/,/g, '.').match(/^(\d+(?:\.\d+)?)\s*(k|khz|hz)?\s*[-–a]\s*(\d+(?:\.\d+)?)\s*(k|khz|hz)?$/);
+  if (!m) return null;
+  const k2 = m[4] && m[4][0] === 'k', k1 = m[2] ? m[2][0] === 'k' : k2;
+  const lo = parseFloat(m[1]) * (k1 ? 1000 : 1), hi = parseFloat(m[3]) * (k2 ? 1000 : 1);
+  return lo >= 15 && hi <= 22000 && hi > lo ? [lo, hi] : null;
+}
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600);
+}
+const ICON_PLAY = '<svg viewBox="0 0 12 12" fill="currentColor"><path d="M2 1l9 5-9 5z"/></svg>';
+const ICON_STOP = '<svg viewBox="0 0 12 12" fill="currentColor"><rect x="2" y="2" width="8" height="8"/></svg>';
+
+// ---------- Acciones ----------
+const ACT = {
+  filter:{n:'Filtrar', g:'✕', css:'a-filter', ord:0},
+  cut:   {n:'Atenuar', g:'▼', css:'a-cut',    ord:1},
+  boost: {n:'Realzar', g:'▲', css:'a-boost',  ord:2},
+  own:   {n:'Su sitio',g:'■', css:'a-own',    ord:3},
+  info:  {n:'Vigilar', g:'●', css:'a-info',   ord:4}
+};
+function actOf(z){
+  if (z.k === 'cut') return z.eq && (z.eq.t === 'hp' || z.eq.t === 'lp') ? 'filter' : 'cut';
+  return z.k === 'boost' ? 'boost' : z.k === 'fund' ? 'own' : 'info';
+}
+const doTxt = z => z.a && z.a !== '—' ? z.a : actOf(z) === 'own' ? 'Respétala: es lo que define el sonido' : 'Depende de la mezcla';
+const MC = document.createElement('canvas').getContext('2d');
+function textW(t, font){ MC.font = font || '700 12px Archivo, sans-serif'; return MC.measureText(t).width; }
+const pill = a => `<span class="pill ${ACT[a].css}">${ACT[a].g} ${ACT[a].n}</span>`;
+
+// ---------- Tema (oscuro fijo, estética de estudio) ----------
+const TH = {dark:true, bg:'#0d0f12', p1:'#14171b', p2:'#1a1e23', p3:'#22272e', ln:'#2a3038', ln2:'#3a424d', ink:'#eceef1', mut:'#a0a8b2', dim:'#6f7883', acc:'#f3eee3',
+  cut:'#ff4f5e', boost:'#5fd38d', own:'#f3eee3', info:'#8b9bb1', plot:'#0b0d10', grid:'rgba(255,255,255,.07)',
+  cutbg:'rgba(255,79,94,.16)', boostbg:'rgba(95,211,141,.16)', ownbg:'rgba(243,238,227,.12)', infobg:'rgba(139,155,177,.13)', hatch:'rgba(255,79,94,.3)', hatchbg:'rgba(255,79,94,.07)'};
+const icol = hex => hex;
+function rgba(col, a){
+  if (col[0] === '#'){ const n = parseInt(col.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
+  const m = col.match(/[\d.]+/g); return `rgba(${m[0]},${m[1]},${m[2]},${a})`;
+}
+const hexA = rgba;
+
+// ---------- EQ ----------
+const SLOPE_Q = {12:[-3.0103], 24:[-5.333, 2.322], 48:[-5.852, -4.418, -0.915, 8.175]};
+function defaultBands(){
+  return [{t:'hp',on:false,f:30,s:24,g:0,q:1},{t:'ls',on:false,f:100,g:0,q:1},{t:'pk',on:false,f:250,g:0,q:1},{t:'pk',on:false,f:1000,g:0,q:1},{t:'pk',on:false,f:4000,g:0,q:1},{t:'hs',on:false,f:8000,g:0,q:1},{t:'lp',on:false,f:16000,s:12,g:0,q:1}];
+}
+function bandsFrom(specs, amount){
+  amount = amount === undefined ? 1 : amount;
+  const b = defaultBands(); let pk = 2;
+  (specs || []).forEach(s => {
+    const i = s.t === 'hp' ? 0 : s.t === 'ls' ? 1 : s.t === 'hs' ? 5 : s.t === 'lp' ? 6 : pk++;
+    if (i > 6) return;
+    Object.assign(b[i], s, {on:true});
+    if (s.g !== undefined) b[i].g = s.g * amount;
+  });
+  return b;
+}
+let SH = null;
+function shadowNode(){
+  if (!SH){ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext; SH = new OAC(1, 128, 48000).createBiquadFilter(); }
+  return SH;
+}
+function eqCurve(bands, freqs){
+  const out = new Float32Array(freqs.length), mag = new Float32Array(freqs.length), ph = new Float32Array(freqs.length);
+  const n = shadowNode();
+  const add = (type, f, q, g) => {
+    n.type = type; n.frequency.value = f; n.Q.value = q; n.gain.value = g;
+    n.getFrequencyResponse(freqs, mag, ph);
+    for (let i = 0; i < out.length; i++) out[i] += 20 * Math.log10(Math.max(mag[i], 1e-6));
+  };
+  bands.forEach(b => {
+    if (!b.on) return;
+    if (b.t === 'hp' || b.t === 'lp') SLOPE_Q[b.s || (b.t === 'hp' ? 24 : 12)].forEach(q => add(b.t === 'hp' ? 'highpass' : 'lowpass', b.f, q, 0));
+    else add(b.t === 'pk' ? 'peaking' : b.t === 'ls' ? 'lowshelf' : 'highshelf', b.f, b.q || 1, b.g);
+  });
+  return out;
+}
+function bandTxt(b){
+  if (b.t === 'hp') return 'Paso alto ' + fmtHz(b.f) + ' (' + (b.s || 24) + ' dB/oct)';
+  if (b.t === 'lp') return 'Paso bajo ' + fmtHz(b.f) + ' (' + (b.s || 12) + ' dB/oct)';
+  if (b.t === 'pk') return 'Campana ' + fmtHz(b.f) + ' ' + fmtDb(b.g) + ', Q ' + String(b.q).replace('.', ',');
+  return (b.t === 'ls' ? 'Shelf grave ' : 'Shelf agudo ') + fmtHz(b.f) + ' ' + fmtDb(b.g);
+}
+
+// ---------- Datos derivados por instrumento ----------
+const MAPN = 180;
+const MAPF = new Float32Array(MAPN);
+for (let i = 0; i < MAPN; i++) MAPF[i] = FMIN * Math.pow(FMAX / FMIN, i / (MAPN - 1));
+function envAt(env, f){
+  if (f <= env[0][0]) return env[0][1];
+  for (let i = 1; i < env.length; i++) if (f <= env[i][0]){ const [f0, d0] = env[i - 1], [f1, d1] = env[i]; return d0 + (d1 - d0) * Math.log(f / f0) / Math.log(f1 / f0); }
+  return env[env.length - 1][1];
+}
+const DER = {};
+function der(id){
+  if (DER[id]) return DER[id];
+  const ins = INS(id), env = new Float32Array(MAPN);
+  for (let i = 0; i < MAPN; i++) env[i] = envAt(ins.env, MAPF[i]);
+  const curve = eqCurve(bandsFrom(ins.mix), MAPF);
+  const aft = env.map((v, i) => v + curve[i]);
+  // regiones filtradas: paso alto / bajo de la EQ de partida, o de una zona de filtrado
+  let hp = null, lp = null;
+  ins.mix.forEach(b => { if (b.t === 'hp') hp = b.f; if (b.t === 'lp') lp = b.f; });
+  ins.zones.forEach(z => { if (actOf(z) === 'filter'){ if (z.eq.t === 'hp' && !hp) hp = z.eq.f; if (z.eq.t === 'lp' && !lp) lp = z.eq.f; } });
+  DER[id] = {env, curve, aft, hp, lp};
+  return DER[id];
+}
+// zonas que coinciden con una frecuencia o un rango
+function zonesAt(lo, hi, ids){
+  const out = [];
+  (ids || INSTR.map(i => i.id)).forEach(id => {
+    const ins = INS(id);
+    ins.zones.forEach((z, k) => {
+      const a = Math.max(lo, z.lo), b = Math.min(hi, z.hi);
+      if (hi === lo ? (lo >= z.lo && lo <= z.hi) : b > a){
+        const ov = hi === lo ? 1 : Math.log(b / a) / Math.min(Math.log(z.hi / z.lo), Math.log(hi / lo));
+        if (hi === lo || ov >= 0.3) out.push({ins, z, k, act:actOf(z), ov});
+      }
+    });
+  });
+  return out.sort((a, b) => ACT[a.act].ord - ACT[b.act].ord || b.ov - a.ov);
+}
+function overlapRanges(a, b, thr){
+  thr = thr === undefined ? -10 : thr;
+  const ea = der(a).env, eb = der(b).env, out = []; let s = -1;
+  for (let i = 0; i <= MAPN; i++){
+    const on = i < MAPN && ea[i] > thr && eb[i] > thr;
+    if (on && s < 0) s = i;
+    if (!on && s >= 0){ out.push([MAPF[s], MAPF[i - 1]]); s = -1; }
+  }
+  return out;
+}
+
+// ---------- Utilidades de canvas ----------
+function fitCanvas(cv){
+  const r = cv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d));
+  if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
+  const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0);
+  return {g, w:r.width, h:r.height};
+}
+function rrect(g, x, y, w, h, r){ g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
+function hatch(g, x, y, w, h){
+  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+  g.fillStyle = TH.hatchbg; g.fillRect(x, y, w, h);
+  g.strokeStyle = TH.hatch; g.lineWidth = 1.2;
+  for (let s = x - h; s < x + w; s += 9){ g.beginPath(); g.moveTo(s, y + h); g.lineTo(s + h, y); g.stroke(); }
+  g.restore();
+}
+function drawPiano(g, X, y, h){
+  const isBk = m => [1,3,6,8,10].includes(m % 12);
+  const a = X(midiHz(21) * Math.pow(2, -1/24)), b = X(midiHz(108) * Math.pow(2, 1/24));
+  g.fillStyle = TH.dark ? '#c3c7cd' : '#ffffff'; g.fillRect(a, y, b - a, h);
+  g.strokeStyle = TH.ln2; g.lineWidth = 1; g.strokeRect(a + 0.5, y + 0.5, b - a - 1, h - 1);
+  for (let m = 21; m <= 108; m++){
+    const edge = X(midiHz(m) * Math.pow(2, 1/24));
+    if (isBk(m)){
+      const l = X(midiHz(m) * Math.pow(2, -1/24)), c = X(midiHz(m));
+      g.fillStyle = '#16191d'; g.fillRect(l, y, edge - l, h * 0.62);
+      g.fillStyle = TH.dark ? '#6b727c' : '#b9bdc3'; g.fillRect(c - 0.5, y + h * 0.62, 1, h * 0.38);
+    } else if (m < 108 && !isBk(m + 1)){ g.fillStyle = TH.dark ? '#6b727c' : '#b9bdc3'; g.fillRect(edge - 0.5, y, 1, h); }
+    if (m % 12 === 0 && h >= 12 && X(midiHz(m + 2)) - X(midiHz(m)) > 14){ g.fillStyle = '#5b6168'; g.font = '600 8.5px Archivo, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'bottom'; g.fillText('C' + (m / 12 - 1), X(midiHz(m) * Math.pow(2, -1/24)) + 1, y + h - 0.5); }
+  }
+}
+
+// ---------- Estado y persistencia ----------
+const ST = {view:'chuleta'};
+const LS = 'hueco-chuleta.v1';
+const BUS = {};
+const on = (e, fn) => (BUS[e] = BUS[e] || []).push(fn);
+const emit = (e, a) => (BUS[e] || []).forEach(fn => fn(a));
+
+// ============================================================
+// CHULETA
+// ============================================================
+const CS = {mode:'before', k:0, sel:[], tab:null, freq:null, hoverIns:null, hoverZone:null, cur:null, drag:null, pin:null, alpha:{}, labels:[], regions:[], geo:null};
+const ACOL = a => ({filter:TH.cut, cut:TH.cut, boost:TH.boost, own:TH.own, info:TH.info})[a];
+const PRESETS = [
+  ['Bombo + bajo', ['bombo', 'bajo']],
+  ['Voz y sintes', ['voz', 'pad', 'arp', 'lead']],
+  ['Batería', ['bombo', 'clap', 'hhc', 'hho', 'perc']],
+  ['Kit de house', ['bombo', 'bajo', 'clap', 'hhc', 'hho', 'perc', 'pad', 'arp', 'voz']]
+];
+function saveCh(){ try { localStorage.setItem(LS, JSON.stringify({sel:CS.sel, mode:CS.mode})); } catch (e){} }
+function loadCh(){ try { const d = JSON.parse(localStorage.getItem(LS) || 'null'); if (!d) return; if (Array.isArray(d.sel)) CS.sel = d.sel.filter(INS); if (d.mode) CS.mode = d.mode; } catch (e){} }
+
+// ---------- Interferencias ----------
+const rel = v => clamp((v + 13) / 8, 0, 1);   // 0 a −13 dB del pico, 1 a −5 dB: energía fuerte en los dos
+function curveAt(id, k){
+  const d = der(id), a = new Float32Array(MAPN);
+  for (let i = 0; i < MAPN; i++) a[i] = d.env[i] + (d.aft[i] - d.env[i]) * k;
+  return a;
+}
+function computeInter(ids, k){
+  const C = {}; ids.forEach(id => C[id] = curveAt(id, k));
+  const total = new Float32Array(MAPN), pairs = [];
+  for (let x = 0; x < ids.length; x++) for (let y = x + 1; y < ids.length; y++){
+    const a = ids[x], b = ids[y], per = new Float32Array(MAPN);
+    let sum = 0;
+    for (let i = 0; i < MAPN; i++){ const s = Math.min(rel(C[a][i]), rel(C[b][i])); per[i] = s; total[i] += s; sum += s; }
+    const ranges = []; let s0 = -1;
+    for (let i = 0; i <= MAPN; i++){
+      const on = i < MAPN && per[i] > 0.45;
+      if (on && s0 < 0) s0 = i;
+      if (!on && s0 >= 0){ if (i - s0 >= 3) ranges.push([MAPF[s0], MAPF[i - 1]]); s0 = -1; }
+    }
+    pairs.push({a, b, per, oct:sum / (MAPN - 1) * Math.log2(FMAX / FMIN), ranges});
+  }
+  pairs.sort((p, q) => q.oct - p.oct);
+  return {C, total, pairs};
+}
+const pairName = p => INS(p.a).n + ' × ' + INS(p.b).n;
+const pairKey = (a, b) => a < b ? a + '|' + b : b + '|' + a;
+const octTxt = o => o < 0.05 ? '0' : o.toFixed(1).replace('.', ',');
+
+// ---------- Espectro ----------
+function csGeo(){
+  const {g, w, h} = fitCanvas($('#csCanvas'));
+  const x0 = 12, x1 = w - 12, y0 = 26, y1 = h - 34;
+  const G = {g, w, h, x0, x1, y0, y1, pw:x1 - x0, ph:y1 - y0};
+  G.X = f => x0 + fx(f) * G.pw;
+  G.F = x => xf(clamp((x - x0) / G.pw, 0, 1));
+  G.Y = d => y0 + 6 + clamp(-d / 46, 0, 1) * (G.ph - 6);
+  CS.geo = G;
+  return G;
+}
+function drawSpec(){
+  const cv = $('#csCanvas'); if (!cv || !cv.offsetParent) return;
+  const G = csGeo(), g = G.g;
+  const tk = CS.mode === 'after' ? 1 : 0; CS.k += (tk - CS.k) * 0.12; if (Math.abs(tk - CS.k) < 0.002) CS.k = tk;
+  g.clearRect(0, 0, G.w, G.h);
+  g.fillStyle = TH.plot; g.fillRect(G.x0, G.y0, G.pw, G.ph);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  BANDS.forEach((b, i) => {
+    const a = G.X(b.lo), c = G.X(b.hi);
+    if (i % 2){ g.fillStyle = 'rgba(255,255,255,.025)'; g.fillRect(a, G.y0, c - a, G.ph); }
+    g.fillStyle = rgba(b.tint, .85); g.fillRect(a + 1, G.y0 - 4, c - a - 2, 2);
+    g.font = '600 12px Archivo, sans-serif'; g.fillStyle = TH.mut;
+    const t = c - a > 76 ? b.n : c - a > 36 ? b.n.slice(0, 4) + '.' : '';
+    if (t) g.fillText(t, (a + c) / 2, G.y0 - 14);
+  });
+  g.font = '11px "JetBrains Mono", monospace';
+  GRIDF.forEach(f => {
+    const x = Math.round(G.X(f)) + 0.5, maj = MAJOR.includes(f);
+    g.strokeStyle = maj ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.03)';
+    g.beginPath(); g.moveTo(x, G.y0); g.lineTo(x, G.y1); g.stroke();
+    if (maj){ g.fillStyle = TH.dim; g.fillText(fmtHz(f, false), clamp(x, G.x0 + 10, G.x1 - 12), G.y1 + 24); }
+  });
+  drawPiano(g, G.X, G.y1 + 3, 10);
+  // rango fijado
+  const sel = CS.drag && CS.drag.moved ? {lo:Math.min(G.F(CS.drag.x0), G.F(CS.drag.x1)), hi:Math.max(G.F(CS.drag.x0), G.F(CS.drag.x1))} : CS.pin;
+  // siluetas
+  const ids = CS.sel, multi = ids.length >= 2, foc = CS.hoverIns;
+  INSTR.forEach(ins => {
+    const inSel = ids.includes(ins.id);
+    let t = ids.length ? (inSel ? 1 : 0) : 0.38;
+    if (foc && foc === ins.id) t = Math.max(t, ids.length ? 0.85 : 1);
+    else if (foc && !ids.length) t = 0.1;
+    const a = CS.alpha[ins.id] === undefined ? 0 : CS.alpha[ins.id];
+    CS.alpha[ins.id] = a + (t - a) * 0.18;
+  });
+  // choques (debajo de las curvas)
+  let I = null;
+  if (multi){
+    I = computeInter(ids, CS.k);
+    const mxT = Math.max(...I.total), thr = Math.max(0.45, mxT * 0.3), norm2 = Math.max(2.5, mxT);
+    for (let i = 0; i < MAPN - 1; i++){
+      const v = I.total[i]; if (v < thr) continue;
+      const a = G.X(MAPF[i]), b = G.X(MAPF[i + 1]) + 0.6;
+      g.fillStyle = 'rgba(255,79,94,' + (0.08 + 0.26 * Math.min(1, v / norm2)).toFixed(3) + ')';
+      g.fillRect(a, G.y0, b - a, G.ph);
+    }
+    g.beginPath(); g.moveTo(G.x0, G.y1);
+    for (let i = 0; i < MAPN; i++) g.lineTo(G.X(MAPF[i]), G.y1 - Math.min(1, I.total[i] / norm2) * G.ph * 0.3);
+    g.lineTo(G.x1, G.y1); g.closePath(); g.fillStyle = 'rgba(255,79,94,.55)'; g.fill();
+  }
+  if (sel){
+    const a = G.X(sel.lo), b = G.X(sel.hi);
+    g.fillStyle = 'rgba(243,238,227,.09)'; g.fillRect(a, G.y0, b - a, G.ph);
+    g.strokeStyle = TH.acc; g.lineWidth = 1.2; g.setLineDash([4, 3]);
+    g.beginPath(); g.moveTo(a + 0.5, G.y0); g.lineTo(a + 0.5, G.y1); g.moveTo(b - 0.5, G.y0); g.lineTo(b - 0.5, G.y1); g.stroke(); g.setLineDash([]);
+  }
+  const order = INSTR.slice().sort((a, b) => (CS.alpha[a.id] || 0) - (CS.alpha[b.id] || 0));
+  order.forEach(ins => {
+    const al = CS.alpha[ins.id] || 0; if (al < 0.02) return;
+    const D = der(ins.id), strong = ids.includes(ins.id) || ins.id === foc;
+    const preview = foc === ins.id && !ids.includes(ins.id) && ids.length;
+    g.beginPath();
+    for (let i = 0; i < MAPN; i++){ const d = D.env[i] + (D.aft[i] - D.env[i]) * CS.k, x = G.X(MAPF[i]), y = G.Y(d); i ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.setLineDash(preview ? [5, 4] : []);
+    g.strokeStyle = rgba(ins.c, al); g.lineWidth = strong ? 2.3 : 1.2;
+    if (strong && !preview){ g.shadowColor = ins.c; g.shadowBlur = 8; }
+    g.stroke(); g.shadowBlur = 0; g.setLineDash([]);
+    if (!preview){ g.lineTo(G.x1, G.y1); g.lineTo(G.x0, G.y1); g.closePath(); g.fillStyle = rgba(ins.c, al * (strong ? (multi ? 0.1 : 0.2) : 0.07)); g.fill(); }
+  });
+  // zonas (un instrumento) o etiquetas de choque (varios)
+  CS.labels = []; CS.regions = [];
+  const one = ids.length === 1 ? ids[0] : (!ids.length && foc ? foc : (multi && CS.tab && INS(CS.tab) ? CS.tab : null));
+  if (one) drawZones(G, INS(one));
+  else if (multi) drawClashLabels(G, I);
+  if (multi && CS.hoverZone) {
+    const ins = INS(CS.hoverZone.id), z = ins.zones[CS.hoverZone.k], a = G.X(Math.max(z.lo, 20)), b = G.X(Math.min(z.hi, 20000));
+    g.strokeStyle = ins.c; g.lineWidth = 2; g.strokeRect(a + 1, G.y0 + 1, b - a - 2, G.ph - 2);
+  }
+  // pista
+  if (!ids.length && !foc && !CS.cur){
+    const t = G.pw > 560 ? 'Elige uno o varios instrumentos arriba o en la lista de la derecha.' : 'Elige instrumentos arriba';
+    g.font = '13px Archivo, sans-serif'; g.textAlign = 'left';
+    const tw = g.measureText(t).width;
+    g.fillStyle = 'rgba(11,13,16,.9)'; rrect(g, G.x0 + 6, G.y1 - 26, tw + 16, 22, 5); g.fill();
+    g.fillStyle = '#c3c9d0'; g.fillText(t, G.x0 + 14, G.y1 - 15);
+  }
+  // cursor
+  if (CS.cur && CS.cur.x >= G.x0 && CS.cur.x <= G.x1){
+    const x = Math.round(CS.cur.x) + 0.5;
+    g.strokeStyle = 'rgba(243,238,227,.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, G.y0); g.lineTo(x, G.y1 + 12); g.stroke();
+  }
+}
+function drawZones(G, ins){
+  const g = G.g, lanes = [];
+  g.font = '700 12.5px Archivo, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
+  const hz = CS.hoverZone && CS.hoverZone.id === ins.id ? CS.hoverZone.k : -1;
+  const yb = G.y0 + G.ph;
+  // primero los rellenos y bordes, para que ninguna zona tape las franjas de otra
+  ins.zones.forEach((z, k) => {
+    const a = actOf(z), l = G.X(Math.max(z.lo, 20)), r = G.X(Math.min(z.hi, 20000)), col = ACOL(a), hov = k === hz;
+    if (a === 'filter'){ hatch(g, l, G.y0, r - l, G.ph); g.fillStyle = rgba(col, hov ? .16 : .05); g.fillRect(l, G.y0, r - l, G.ph); }
+    else { g.fillStyle = rgba(col, hov ? .3 : a === 'info' ? .1 : .15); g.fillRect(l, G.y0, r - l, G.ph); }
+    g.fillStyle = rgba(col, hov ? .95 : .5);
+    g.fillRect(Math.round(l), G.y0, 1, G.ph); g.fillRect(Math.round(r) - 1, G.y0, 1, G.ph);
+  });
+  ins.zones.forEach((z, k) => {
+    const a = actOf(z), l = G.X(Math.max(z.lo, 20)), r = G.X(Math.min(z.hi, 20000)), col = ACOL(a), hov = k === hz;
+    g.fillStyle = col;
+    g.fillRect(l, G.y0, r - l, hov ? 9 : 6);
+    g.fillRect(l, yb - (hov ? 7 : 5), r - l, hov ? 7 : 5);
+    const txt = ACT[a].g + ' ' + z.n, tw = g.measureText(txt).width + 14;
+    const lx = clamp((l + r) / 2 - tw / 2, G.x0 + 2, G.x1 - tw - 2);
+    let ln = lanes.findIndex(e => e < lx - 4); if (ln < 0){ ln = lanes.length; lanes.push(0); } lanes[ln] = lx + tw;
+    const ly = G.y0 + 22 + ln * 24;
+    if (hov){ g.fillStyle = col; rrect(g, lx, ly - 10.5, tw, 21, 6); g.fill(); }
+    else {
+      g.fillStyle = 'rgba(11,13,16,.94)'; rrect(g, lx, ly - 10.5, tw, 21, 6); g.fill();
+      g.fillStyle = rgba(col, .2); rrect(g, lx, ly - 10.5, tw, 21, 6); g.fill();
+    }
+    g.strokeStyle = col; g.lineWidth = 1.4; rrect(g, lx + 0.7, ly - 9.8, tw - 1.4, 19.6, 5.5); g.stroke();
+    g.fillStyle = hov ? '#111' : col; g.fillText(txt, lx + 7, ly + 0.5);
+    CS.labels.push({id:ins.id, k, x:lx, y:ly - 11, w:tw, h:22});
+  });
+}
+function drawClashLabels(G, I){
+  const g = G.g, lanes = [];
+  g.font = '700 12px Archivo, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
+  I.pairs.filter(p => p.ranges.length).slice(0, 6).forEach(p => {
+    const r = p.ranges.reduce((m, x) => Math.log(x[1] / x[0]) > Math.log(m[1] / m[0]) ? x : m, p.ranges[0]);
+    const l = G.X(r[0]), rr = G.X(r[1]), txt = '✕ ' + INS(p.a).n + ' × ' + INS(p.b).n, tw = g.measureText(txt).width + 12;
+    const lx = clamp((l + rr) / 2 - tw / 2, G.x0 + 2, G.x1 - tw - 2);
+    let ln = lanes.findIndex(e => e < lx - 4); if (ln < 0){ if (lanes.length >= 4) return; ln = lanes.length; lanes.push(0); } lanes[ln] = lx + tw;
+    const ly = G.y0 + 18 + ln * 21;
+    g.strokeStyle = 'rgba(255,79,94,.75)'; g.lineWidth = 2; g.beginPath(); g.moveTo(l + 1, ly + 10); g.lineTo(l + 1, ly + 14); g.lineTo(rr - 1, ly + 14); g.lineTo(rr - 1, ly + 10); g.stroke();
+    g.fillStyle = 'rgba(11,13,16,.92)'; rrect(g, lx, ly - 9.5, tw, 19, 5); g.fill();
+    g.strokeStyle = TH.cut; g.lineWidth = 1.2; rrect(g, lx + 0.5, ly - 9, tw - 1, 18, 5); g.stroke();
+    g.fillStyle = '#ff8a95'; g.fillText(txt, lx + 6, ly + 0.5);
+    CS.regions.push({lo:r[0], hi:r[1], x:lx, y:ly - 10, w:tw, h:20, pairs:[p]});
+  });
+}
+function csReadout(){
+  const ro = $('#csRead'), G = CS.geo;
+  if (!CS.cur || !G || (CS.drag && CS.drag.moved) || CS.cur.x < G.x0 || CS.cur.x > G.x1){ ro.style.display = 'none'; return; }
+  const f = G.F(CS.cur.x), nt = noteOf(f), bd = bandOf(f), ids = CS.sel;
+  let h = `<div class="rf">${fmtHz(f)}</div><div class="rn">${nt.en} · ${nt.es} · ${esc(bd.n)} — ${esc(bd.w.toLowerCase())}</div>`;
+  if (ids.length){
+    const i = clamp(Math.round(fx(f) * (MAPN - 1)), 0, MAPN - 1);
+    ids.forEach(id => {
+      const ins = INS(id), zs = ins.zones.filter(z => f >= z.lo && f <= z.hi).sort((a, b) => ACT[actOf(a)].ord - ACT[actOf(b)].ord);
+      const lvl = curveAt(id, CS.k)[i], word = lvl > -6 ? 'fuerte' : lvl > -14 ? 'presente' : lvl > -24 ? 'débil' : 'casi nada';
+      h += `<div class="rr"><i class="dot" style="--c:${ins.c}"></i><span>${esc(ins.n)} <span class="muted">· ${word}${zs[0] ? ' · ' + esc(zs[0].n) : ''}</span></span>${zs[0] ? pill(actOf(zs[0])) : ''}</div>`;
+    });
+    if (ids.length >= 2){
+      const I = computeInter(ids, CS.k), here = I.pairs.filter(p => p.per[i] > 0.45);
+      if (here.length) h += `<div class="rh">Choque aquí: ${here.slice(0, 3).map(p => esc(pairName(p))).join(', ')}${here.length > 3 ? '…' : ''}</div>`;
+    }
+  } else {
+    const hits = zonesAt(f, f).slice(0, 5);
+    h += hits.map(x => `<div class="rr"><i class="dot" style="--c:${x.ins.c}"></i><span>${esc(x.ins.n)} · ${esc(x.z.n)}</span>${pill(x.act)}</div>`).join('') || '<div class="rr muted">Sin zonas clave aquí</div>';
+  }
+  ro.innerHTML = h; ro.style.display = 'block';
+  const W = $('#csWrap').clientWidth, rw = ro.offsetWidth;
+  let x = CS.cur.x + 16; if (x + rw > W - 6) x = CS.cur.x - rw - 16;
+  ro.style.left = Math.max(6, x) + 'px';
+  ro.style.top = clamp(CS.cur.y - 40, 6, $('#csWrap').clientHeight - ro.offsetHeight - 6) + 'px';
+}
+// ---------- Selección ----------
+function setSel(ids, msg){
+  const prev = CS.sel;
+  CS.sel = ids.filter((v, i, a) => INS(v) && a.indexOf(v) === i);
+  CS.freq = null; CS.pin = null;
+  const n = CS.sel.length;
+  if (n === 0) CS.tab = null;
+  else if (n === 1) CS.tab = CS.sel[0];
+  else {
+    const added = CS.sel.filter(id => !prev.includes(id));
+    if (prev.length < 2 || !(CS.tab === 'clash' || CS.sel.includes(CS.tab))) CS.tab = 'clash';
+    if (added.length === 1 && prev.length >= 2 && CS.tab !== 'clash') CS.tab = 'clash';
+  }
+  renderChips(); renderInt(); renderPanel(); saveCh();
+  if (msg) toast(msg);
+}
+function toggleSel(id){ const s = CS.sel.slice(), i = s.indexOf(id); if (i >= 0) s.splice(i, 1); else s.push(id); setSel(s); }
+function showIns(id, zk){
+  if (!CS.sel.includes(id)) setSel(CS.sel.length ? CS.sel.concat([id]) : [id]);
+  CS.tab = id; CS.freq = null; renderPanel();
+  if (zk !== undefined && zk !== null) setTimeout(() => flashZone(id, +zk), 30);
+}
+function flashZone(id, k){
+  const el = $('#zr-' + id + '-' + k); if (!el) return;
+  el.scrollIntoView({block:'nearest', behavior:'smooth'});
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+}
+const SHORT = {perc:'Percusión', rim:'Rimshot'};
+function renderChips(){
+  const n = CS.sel.length;
+  $('#csPre').innerHTML = PRESETS.map((p, k) => `<button data-pre="${k}" title="Ver ${esc(p[1].map(id => INS(id).n).join(', '))}">${esc(p[0])}</button>`).join('') + `<button data-none${n ? '' : ' disabled'}>Quitar todos</button>`;
+  $('#csChips').innerHTML = INSTR.map(i => `<button data-ci="${i.id}" aria-pressed="${CS.sel.includes(i.id)}" title="${esc(i.n)}" style="--c:${i.c}"><i class="dot" style="--c:${i.c}"></i>${esc(SHORT[i.id] || i.n)}</button>`).join('');
+  requestAnimationFrame(setCtop);
+}
+function renderInt(){
+  const el = $('#csInt'), n = CS.sel.length;
+  if (n === 0){ el.innerHTML = '<span class="small muted">Pasa el ratón por el espectro para leer cada frecuencia; haz clic para fijarla o arrastra para elegir un rango.</span>'; return; }
+  if (n === 1){
+    const ins = INS(CS.sel[0]);
+    el.innerHTML = `<span class="lbl">Suele chocar con</span>${ins.clash.map(INS).filter(Boolean).map(o => `<button data-add="${o.id}" style="border-color:${o.c};background:transparent"><i class="dot" style="--c:${o.c}"></i>${esc(o.n)}</button>`).join('')}`;
+    return;
+  }
+  const I = computeInter(CS.sel, CS.mode === 'after' ? 1 : 0), hits = I.pairs.filter(p => p.ranges.length);
+  el.innerHTML = hits.length ? `<span class="lbl">Choques</span>${hits.slice(0, 6).map(p => `<button data-pk="${pairKey(p.a, p.b)}" data-rg="${p.ranges[0][0]}:${p.ranges[p.ranges.length - 1][1]}"><i class="dot" style="--c:${INS(p.a).c}"></i><i class="dot" style="--c:${INS(p.b).c};margin-left:-4px"></i>${esc(pairName(p))} <span>${p.ranges.map(r => fmtRange(Math.round(r[0]), Math.round(r[1]))).join(', ')}</span></button>`).join('')}${hits.length > 6 ? `<span class="small muted">y ${hits.length - 6} más</span>` : ''}`
+    : '<span class="ok">Sin choques importantes entre estos instrumentos' + (CS.mode === 'after' ? ' con la EQ típica' : '') + '.</span>';
+}
+
+// ---------- Panel ----------
+function renderPanel(){
+  const tabs = $('#pTabs'), body = $('#pBody'), n = CS.sel.length;
+  let t = '';
+  if (n >= 2) t += `<button role="tab" data-tab="clash" aria-selected="${CS.tab === 'clash'}" style="--c:var(--red)">Choques</button>`;
+  if (n >= 2) t += CS.sel.map(id => { const i = INS(id); return `<button role="tab" data-tab="${id}" aria-selected="${CS.tab === id}" style="--c:${i.c}"><i class="dot" style="--c:${i.c};width:8px;height:8px"></i>${esc(i.n)}</button>`; }).join('');
+  if (CS.freq) t += `<button role="tab" data-tab="freq" aria-selected="${CS.tab === 'freq'}">${esc(CS.freq.label)} <span class="x" data-xfreq aria-label="Cerrar">✕</span></button>`;
+  tabs.innerHTML = t; tabs.hidden = !t;
+  body.scrollTop = 0;
+  if (CS.tab === 'freq' && CS.freq) body.innerHTML = freqHTML();
+  else if (CS.tab === 'clash' && n >= 2) body.innerHTML = clashHTML();
+  else if (CS.tab && INS(CS.tab)) body.innerHTML = fichaHTML(INS(CS.tab));
+  else body.innerHTML = menuHTML();
+}
+function menuHTML(){
+  return `<div class="ph"><h2 style="font-size:18px">Elige un instrumento</h2><span class="en">o una combinación arriba · con varios verás dónde chocan</span></div>
+    <div class="menu">${INSTR.map(i => `<button data-pick="${i.id}" style="--c:${i.c}"><i class="dot"></i><span><b>${esc(i.n)}</b><small>${esc(i.role)}</small></span></button>`).join('')}</div>`;
+}
+function fichaHTML(ins){
+  const zs = ins.zones.map((z, k) => ({z, k})).sort((a, b) => a.z.lo - b.z.lo);
+  const lp = /^LPF/.test(ins.lpf) ? ins.lpf : 'LPF: ' + ins.lpf.charAt(0).toLowerCase() + ins.lpf.slice(1);
+  const dot = t => /[.!?…]$/.test(t) ? t : t + '.';
+  const multi = CS.sel.length > 1;
+  return `<div style="--c:${ins.c}">
+    <div class="ph"><i class="dot" style="width:13px;height:13px"></i><h2>${esc(ins.n)}</h2><span class="en">${esc(ins.en)} · ${esc(GROUPS.find(g => g.id === ins.g).n)}</span><span class="prole">${esc(ins.role)}</span>
+      <span class="pkv"><span>${esc(ins.hpf)}</span><span>${esc(lp)}</span><span><b>Su sitio</b>${fmtRange(ins.fund[0], ins.fund[1])}</span></span>
+      ${multi ? `<span class="pcl"><b>Choca con</b>${ins.clash.map(INS).filter(Boolean).map(o => `<button data-add="${o.id}" title="${CS.sel.includes(o.id) ? 'Ya está en el espectro' : 'Añadir ' + esc(o.n) + ' al espectro'}"><i class="dot" style="--c:${o.c};width:7px;height:7px"></i>${esc(o.n)}</button>`).join('')}</span>` : ''}
+      <button class="btn" data-rm="${ins.id}">Quitar</button></div>
+    <div class="zl">${zs.map(({z, k}) => `<div class="zr" id="zr-${ins.id}-${k}" data-zi="${ins.id}" data-zk="${k}">
+      <div class="zt"><span class="zn">${esc(z.n)}</span><span class="rng">${fmtRange(z.lo, z.hi)}</span></div>
+      <div class="za">${pill(actOf(z))}<span class="zdo">${esc(doTxt(z))}</span></div>
+      <div class="zd"><b>Suena: ${esc(dot(z.s))}</b> ${esc(z.d)}</div></div>`).join('')}
+      <div class="ptip">${esc(ins.tip)}</div></div></div>`;
+}
+function zoneRow(x){
+  return `<button data-go="${x.ins.id}" data-zk="${x.k}"><i class="dot" style="--c:${x.ins.c}"></i><span><b>${esc(x.ins.n)}</b> · ${esc(x.z.n)}</span>${pill(x.act)}<small>${esc(doTxt(x.z))}</small></button>`;
+}
+function clashHTML(){
+  const ids = CS.sel, after = CS.mode === 'after', I0 = computeInter(ids, 0), I1 = computeInter(ids, 1), I = after ? I1 : I0;
+  const o0 = {}, o1 = {}; I0.pairs.forEach(p => o0[pairKey(p.a, p.b)] = p); I1.pairs.forEach(p => o1[pairKey(p.a, p.b)] = p);
+  const hits = I.pairs.filter(p => p.ranges.length), calm = I.pairs.filter(p => !p.ranges.length);
+  const cards = hits.map(p => {
+    const k = pairKey(p.a, p.b), zs = [];
+    p.ranges.forEach(r => zonesAt(r[0], r[1], [p.a, p.b]).forEach(x => { if (!zs.some(y => y.ins.id === x.ins.id && y.k === x.k)) zs.push(x); }));
+    zs.sort((a, b) => ACT[a.act].ord - ACT[b.act].ord);
+    return `<div class="icl" id="pair-${k.replace('|', '-')}">
+      <div class="t"><i class="dot" style="--c:${INS(p.a).c}"></i><i class="dot" style="--c:${INS(p.b).c};margin-left:-6px"></i><b>${esc(pairName(p))}</b></div>
+      <div class="rg">${p.ranges.map(r => fmtRange(Math.round(r[0]), Math.round(r[1]))).join(' · ')}</div>
+      <div class="oc">Solape: ${octTxt(o0[k].oct)} oct sin EQ → ${octTxt(o1[k].oct)} con la EQ típica</div>
+      <div class="bar"><i style="width:${Math.min(100, p.oct / 4 * 100).toFixed(0)}%"></i></div>
+      <p>${esc(PAIRS[k] || PAIR_FALLBACK)}</p>
+      ${zs.length ? `<h4>Qué hacer en esa zona</h4><div class="do">${zs.slice(0, 4).map(zoneRow).join('')}</div>` : ''}
+    </div>`;
+  }).join('');
+  return `<div class="ph"><h2 style="font-size:18px">Dónde chocan</h2><span class="en">${after ? 'con la EQ típica' : 'sin EQ · pulsa "Con la EQ típica" para ver cuánto se reducen'}</span></div>
+    ${hits.length ? `<div class="clg">${cards}</div>` : '<p class="okl"><b>Sin choques importantes.</b> Cada uno tiene su espacio.</p>'}
+    ${calm.length && hits.length ? `<p class="okl"><b>Sin choques:</b> ${calm.map(p => esc(pairName(p))).join(', ')}</p>` : ''}`;
+}
+function freqHTML(){
+  const F = CS.freq, ids = CS.sel.length ? CS.sel : null, point = F.f !== undefined;
+  const list = zonesAt(point ? F.f : F.lo, point ? F.f : F.hi, ids || undefined);
+  const others = ids ? zonesAt(point ? F.f : F.lo, point ? F.f : F.hi).filter(x => !ids.includes(x.ins.id)) : [];
+  const nt = point ? noteOf(F.f) : null, bd = point ? bandOf(F.f) : null, bands = BANDS.filter(b => b.hi > F.lo && b.lo < F.hi);
+  const row = x => `<div class="row"><i class="dot" style="--c:${x.ins.c}"></i><b>${esc(x.ins.n)}</b> · ${esc(x.z.n)} ${pill(x.act)}<small>${esc(doTxt(x.z))}</small></div>`;
+  return `<div class="fq"><div class="ph"><h2>${point ? fmtHz(F.f) : fmtRange(Math.round(F.lo), Math.round(F.hi))}</h2>
+    <span class="fn">${point ? nt.en + ' · ' + nt.es + ' · <b style="color:var(--ink)">' + esc(bd.n) + '</b> — ' + esc(bd.w.toLowerCase()) : bands.map(b => esc(b.n)).join(', ')}</span></div>
+    ${point ? `<p class="fx">${esc(bd.what)} <span class="muted"><b>Si sobra:</b> ${esc(bd.mas)} <b>Si falta:</b> ${esc(bd.menos)}</span></p>` : ''}
+    ${list.length ? `<div class="rows">${list.map(row).join('')}</div>` : '<p class="muted">Ninguna zona clave aquí' + (ids ? ' en los instrumentos elegidos' : '') + '.</p>'}
+    ${others.length ? `<details style="margin-top:8px"><summary class="small muted" style="cursor:pointer">Otros instrumentos con zonas aquí (${others.length})</summary><div class="rows">${others.map(row).join('')}</div></details>` : ''}</div>`;
+}
+const fq = f => f >= 1000 ? (Math.round(f / 100) / 10).toString().replace('.', ',') + ' kHz' : Math.round(f) + ' Hz';
+function pinFreq(lo, hi, f){
+  CS.freq = {lo, hi, f, label:f !== undefined ? fq(f) : fq(lo).replace(' Hz', '').replace(' kHz', lo >= 1000 ? '' : ' Hz') + '–' + fq(hi)};
+  CS.pin = {lo, hi, f}; CS.tab = 'freq';
+  renderPanel();
+}
+
+function initSplit(){
+  const sp = $('#csSplit'), cm = $('.cmain'), KEY = LS + '.split', DEF = 0.64;
+  const set = p => { CS.split = clamp(p, 0.35, 0.88); document.documentElement.style.setProperty('--specP', (CS.split * 100).toFixed(1) + '%'); };
+  const save = () => { try { localStorage.setItem(KEY, String(CS.split)); } catch (e){} };
+  try { const v = parseFloat(localStorage.getItem(KEY)); set(v > 0 ? v : DEF); } catch (e){ set(DEF); }
+  sp.addEventListener('pointerdown', e => {
+    e.preventDefault(); sp.setPointerCapture(e.pointerId); sp.classList.add('on');
+    const r = cm.getBoundingClientRect();
+    const mv = ev => set((ev.clientY - r.top) / r.height);
+    const up = () => { sp.classList.remove('on'); sp.removeEventListener('pointermove', mv); sp.removeEventListener('pointerup', up); sp.removeEventListener('pointercancel', up); save(); };
+    sp.addEventListener('pointermove', mv); sp.addEventListener('pointerup', up); sp.addEventListener('pointercancel', up);
+  });
+  sp.addEventListener('dblclick', () => { set(DEF); save(); });
+  sp.addEventListener('keydown', e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown'){ e.preventDefault(); set(CS.split + (e.key === 'ArrowDown' ? .03 : -.03)); save(); } });
+}
+function initCheat(){
+  loadCh(); initSplit();
+  const segSet = (sel, attr, v) => $$(sel + ' button').forEach(b => b.setAttribute('aria-pressed', b.dataset[attr] === v));
+  segSet('#csMode', 'm', CS.mode); CS.k = CS.mode === 'after' ? 1 : 0;
+  CS.tab = CS.sel.length === 1 ? CS.sel[0] : CS.sel.length > 1 ? 'clash' : null;
+  renderChips(); renderInt(); renderPanel();
+  $('#csMode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; CS.mode = b.dataset.m; segSet('#csMode', 'm', CS.mode); renderInt(); if (CS.tab === 'clash') renderPanel(); saveCh(); });
+  $('.cpick').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.closest('#csMode')) return;
+    if (b.dataset.pre !== undefined){ const p = PRESETS[+b.dataset.pre]; setSel(p[1].slice(), 'Comparando: ' + p[0].toLowerCase()); return; }
+    if (b.hasAttribute('data-none')){ setSel([]); return; }
+    if (b.dataset.ci) toggleSel(b.dataset.ci);
+  });
+  $('#csInt').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.add){ toggleSel(b.dataset.add); return; }
+    if (b.dataset.pk){ const [lo, hi] = b.dataset.rg.split(':').map(Number); CS.pin = {lo, hi}; CS.tab = 'clash'; CS.freq = null; renderPanel(); const el = $('#pair-' + b.dataset.pk.replace('|', '-')); if (el){ el.scrollIntoView({block:'nearest', behavior:'smooth'}); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } }
+  });
+  $('#pTabs').addEventListener('click', e => {
+    if (e.target.closest('[data-xfreq]')){ CS.freq = null; CS.pin = null; CS.tab = CS.sel.length > 1 ? 'clash' : CS.sel[0] || null; renderPanel(); return; }
+    const b = e.target.closest('[data-tab]'); if (!b) return;
+    CS.tab = b.dataset.tab; renderPanel();
+  });
+  const body = $('#pBody');
+  body.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.pick){ setSel([b.dataset.pick]); return; }
+    if (b.dataset.rm){ toggleSel(b.dataset.rm); return; }
+    if (b.dataset.add){ if (!CS.sel.includes(b.dataset.add)){ const keep = CS.tab && INS(CS.tab) ? CS.tab : null; setSel(CS.sel.concat([b.dataset.add]), 'Comparando con ' + INS(b.dataset.add).n.toLowerCase()); } return; }
+    if (b.dataset.go){ showIns(b.dataset.go, b.dataset.zk); }
+  });
+  body.addEventListener('mouseover', e => {
+    const p = e.target.closest('[data-pick]'); CS.hoverIns = p ? p.dataset.pick : null;
+    const z = e.target.closest('[data-zi]'); CS.hoverZone = z ? {id:z.dataset.zi, k:+z.dataset.zk} : null;
+  });
+  body.addEventListener('mouseleave', () => { CS.hoverIns = null; CS.hoverZone = null; });
+  // espectro
+  const cv = $('#csCanvas');
+  const pos = e => { const r = cv.getBoundingClientRect(); return {x:e.clientX - r.left, y:e.clientY - r.top}; };
+  const hit = (arr, p) => arr.find(l => p.x >= l.x && p.x <= l.x + l.w && p.y >= l.y && p.y <= l.y + l.h);
+  cv.addEventListener('pointerdown', e => { const p = pos(e); CS.cur = p; CS.drag = {x0:p.x, x1:p.x, moved:false}; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => {
+    const p = pos(e); CS.cur = p;
+    if (CS.drag){ CS.drag.x1 = p.x; if (Math.abs(p.x - CS.drag.x0) > 5) CS.drag.moved = true; }
+    const lz = hit(CS.labels, p), rg = hit(CS.regions || [], p);
+    cv.style.cursor = lz || rg ? 'pointer' : 'crosshair';
+    CS.hoverZone = lz ? {id:lz.id, k:lz.k} : null;
+    $$('#pBody .zr').forEach(el => el.classList.toggle('hot', !!lz && el.dataset.zi === lz.id && +el.dataset.zk === lz.k));
+    csReadout();
+  });
+  cv.addEventListener('pointerup', e => {
+    const p = pos(e), G = CS.geo, d = CS.drag; CS.drag = null;
+    if (!G || !d) return;
+    if (d.moved){
+      const lo = Math.max(20, Math.min(G.F(d.x0), G.F(d.x1))), hi = Math.min(20000, Math.max(G.F(d.x0), G.F(d.x1)));
+      pinFreq(lo, hi);
+    } else {
+      const lz = hit(CS.labels, p), rg = hit(CS.regions || [], p);
+      if (lz){ CS.tab = lz.id; CS.freq = null; renderPanel(); setTimeout(() => flashZone(lz.id, lz.k), 30); }
+      else if (rg){ CS.pin = {lo:rg.lo, hi:rg.hi}; CS.tab = 'clash'; renderPanel(); const k = pairKey(rg.pairs[0].a, rg.pairs[0].b), el = $('#pair-' + k.replace('|', '-')); if (el){ el.scrollIntoView({block:'nearest', behavior:'smooth'}); el.classList.add('flash'); } }
+      else if (p.x >= G.x0 && p.x <= G.x1){ const f = G.F(p.x); pinFreq(f * Math.pow(2, -1/6), f * Math.pow(2, 1/6), f); }
+    }
+    csReadout();
+  });
+  cv.addEventListener('pointercancel', () => { CS.drag = null; });
+  cv.addEventListener('pointerleave', () => { if (!CS.drag){ CS.cur = null; CS.hoverZone = null; $$('#pBody .zr.hot').forEach(el => el.classList.remove('hot')); csReadout(); } });
+}
+
+// ============================================================
+// MAPA DEL ESPECTRO
+// ============================================================
+const MAP = {mode:'before', group:'kit', zones:true, k:0, anim:null, sel:null};
+const KIT = ['bombo','bajo','clap','hhc','hho','perc','pad','arp','voz'];
+const MGROUPS = [['kit', 'Kit de house'], ['all', 'Todos'], ['bat', 'Batería'], ['syn', 'Graves, sintes y voz']];
+const KIND = {fund:'Su sitio', boost:'Realzar', cut:'Atenuar', info:'Vigilar'};
+
+function mapList(){
+  if (MAP.group === 'kit') return KIT.map(INS);
+  if (MAP.group === 'bat') return INSTR.filter(i => i.g === 'bat');
+  if (MAP.group === 'syn') return INSTR.filter(i => i.g !== 'bat');
+  return INSTR;
+}
+function rowDb(id){
+  const D = der(id), o = new Float32Array(MAPN);
+  for (let i = 0; i < MAPN; i++) o[i] = D.env[i] + (D.aft[i] - D.env[i]) * MAP.k;
+  return o;
+}
+const ry = d => (100 - clamp((d + 42) / 42, 0, 1) * 94).toFixed(1);
+function rowPath(db){ let p = 'M0,100 '; for (let i = 0; i < MAPN; i++) p += 'L' + (i / (MAPN - 1) * 1000).toFixed(1) + ',' + ry(db[i]) + ' '; return p + 'L1000,100 Z'; }
+function rowLine(db){ let p = ''; for (let i = 0; i < MAPN; i++) p += (i ? 'L' : 'M') + (i / (MAPN - 1) * 1000).toFixed(1) + ',' + ry(db[i]) + ' '; return p; }
+function renderMapRows(){
+  $('#mapRows').innerHTML = mapList().map(ins => {
+    const zones = MAP.zones ? ins.zones.map((z, k) => {
+      const a = actOf(z), l = fx(Math.max(z.lo, 20)) * 100, r = fx(Math.min(z.hi, 20000)) * 100;
+      return `<div class="mz ${a === 'filter' ? 'a-filter' : ''}" data-i="${ins.id}" data-z="${k}" style="left:${l}%;width:${Math.max(0.8, r - l)}%;${a === 'filter' ? '' : 'background:' + ACOL(a)}" title="${esc(z.n)} · ${fmtRange(z.lo, z.hi)} · ${ACT[a].n}"></div>`;
+    }).join('') : '';
+    return `<div class="mrow" data-row="${ins.id}"><button class="ml" data-ins="${ins.id}"><i class="dot" style="--c:${ins.c}"></i><span>${esc(ins.n)}<small>${esc(ins.en)}</small></span></button>
+      <div class="mp"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path class="fa" fill="${rgba(ins.c, .22)}"/><path class="li" fill="none" stroke="${ins.c}" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>${zones}</div></div>`;
+  }).join('');
+  updateMapPaths();
+}
+function updateMapPaths(){
+  $$('#mapRows .mrow').forEach(r => { const db = rowDb(r.dataset.row); $('.fa', r).setAttribute('d', rowPath(db)); $('.li', r).setAttribute('d', rowLine(db)); });
+  drawHeat();
+}
+function drawHeat(){
+  const cv = $('#mapHeat'); if (!cv.offsetParent) return;
+  const {g, w, h} = fitCanvas(cv);
+  const list = mapList(), den = new Float32Array(MAPN);
+  list.forEach(ins => { const d = rowDb(ins.id); for (let i = 0; i < MAPN; i++) den[i] += clamp((d[i] + 15) / 15, 0, 1); });
+  const mx = Math.max(4, list.length * 0.45);
+  g.clearRect(0, 0, w, h);
+  for (let i = 0; i < MAPN; i++){
+    const v = clamp(den[i] / mx, 0, 1), x0 = i / MAPN * w, x1 = (i + 1) / MAPN * w + 1;
+    g.fillStyle = v < 0.5 ? `rgba(255,192,77,${(v * 1.4).toFixed(2)})` : `rgba(255,${Math.round(192 - (v - 0.5) * 2 * 113)},${Math.round(77 + (v - 0.5) * 2 * 17)},${(0.7 + v * 0.3).toFixed(2)})`;
+    g.fillRect(x0, 0, x1 - x0, h);
+  }
+  let pk = 0; for (let i = 1; i < MAPN; i++) if (den[i] > den[pk]) pk = i;
+  g.font = '600 11px Archivo, sans-serif'; g.textBaseline = 'middle'; g.fillStyle = '#0d0f12';
+  const lx = pk / MAPN * w, txt = 'Más saturado: ' + fmtHz(MAPF[pk]), tw = g.measureText(txt).width;
+  g.textAlign = 'left'; g.fillText(txt, lx + 6 + tw < w ? lx + 6 : lx - 6 - tw >= 0 ? lx - 6 - tw : Math.max(2, (w - tw) / 2), h / 2);
+}
+function drawMapPiano(){
+  const cv = $('#mapPiano'); if (!cv.offsetParent) return;
+  const {g, w, h} = fitCanvas(cv);
+  g.clearRect(0, 0, w, h); drawPiano(g, f => fx(f) * w, 2, h - 4);
+}
+function renderMapHead(){
+  $('#mapBands').innerHTML = BANDS.map(b => `<div data-b="${b.id}" style="width:${((fx(b.hi) - fx(b.lo)) * 100).toFixed(2)}%;background:${rgba(b.tint, .16)};box-shadow:inset 0 3px 0 ${rgba(b.tint, .8)}" title="${esc(b.n)} · ${fmtRange(b.lo, b.hi)} · ${esc(b.w)}"><b>${esc(b.n)}</b><span>${fmtRange(b.lo, b.hi)}</span></div>`).join('');
+  $('#mapAxis').innerHTML = MAJOR.map(f => `<span style="left:${(fx(f) * 100).toFixed(2)}%">${fmtHz(f, false)}</span>`).join('');
+  $('#mapGroup').innerHTML = MGROUPS.map(([id, n]) => `<button data-g="${id}" aria-pressed="${MAP.group === id}">${esc(n)}</button>`).join('');
+}
+function setMapMode(m){
+  MAP.mode = m;
+  $$('#mapMode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
+  const target = m === 'after' ? 1 : 0, from = MAP.k, t0 = performance.now();
+  cancelAnimationFrame(MAP.anim);
+  const step = now => {
+    const k = clamp((now - t0) / 700, 0, 1), e2 = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    MAP.k = from + (target - from) * e2; updateMapPaths();
+    if (k < 1) MAP.anim = requestAnimationFrame(step);
+  };
+  MAP.anim = requestAnimationFrame(step);
+}
+// ---------- Detalle ----------
+function mapIntro(){
+  $('#mapDetail').innerHTML = `<h2>Cómo leer el mapa</h2>
+    <p>Cada fila es la silueta espectral típica de un instrumento: dónde tiene energía y cuánta. Es orientativa; cada sonido real es distinto.</p>
+    <p><b>Antes</b> muestra los sonidos tal cual. <b>Después</b> aplica la ecualización típica de una mezcla electrónica: cada uno se retira de las zonas que no necesita.</p>
+    <p>La franja de <b>congestión</b> suma cuántos instrumentos tienen energía fuerte en cada frecuencia. Compara el antes y el después.</p>
+    <div class="legend"><span><i style="background:var(--ok)"></i>Realzar</span><span><i style="background:var(--red)"></i>Atenuar</span><span><i class="a-filter"></i>Filtrar (paso alto o bajo)</span><span><i style="background:var(--acc)"></i>Su sitio</span><span><i style="background:var(--info)"></i>Vigilar</span></div>
+    <p class="muted small">Pulsa una zona o el nombre de un instrumento para ver los detalles.</p>`;
+}
+function mapZone(id, k){
+  const ins = INS(id), z = ins.zones[k], a = actOf(z);
+  MAP.sel = {id, k};
+  $$('.mz').forEach(m => m.classList.toggle('act', m.dataset.i === id && +m.dataset.z === k));
+  $('#mapDetail').innerHTML = `<div class="small muted" style="display:flex;align-items:center;gap:6px"><i class="dot" style="--c:${ins.c}"></i>${esc(ins.n)}</div>
+    <h2>${esc(z.n)}</h2><div class="rng">${fmtRange(z.lo, z.hi)}</div>
+    <p>${pill(a)}</p>
+    <p><b>Suena:</b> ${esc(z.s)}</p><p>${esc(z.d)}</p>
+    <p><b>Qué hacer:</b> ${esc(doTxt(z))}</p>
+    <div class="acts"><button class="btn" data-cheat="${ins.id}" data-zk="${k}">Ver la ficha en la chuleta</button><button class="btn" data-cmp="${ins.id}">Comparar en la chuleta</button><button class="btn" data-ins="${ins.id}">Todas las zonas de ${esc(ins.n.toLowerCase())}</button></div>`;
+}
+function mapIns(id){
+  const ins = INS(id);
+  MAP.sel = {id};
+  $('#mapDetail').innerHTML = `<div class="small muted">${esc(ins.en)}</div><h2 style="display:flex;align-items:center;gap:8px"><i class="dot" style="--c:${ins.c};width:14px;height:14px"></i>${esc(ins.n)}</h2>
+    <p class="muted">${esc(ins.role)}</p>
+    ${ins.zones.map((z, k) => ({z, k})).sort((a, b) => a.z.lo - b.z.lo).map(({z, k}) => { const a = actOf(z); return `<button class="chip" data-z="${k}" data-i="${ins.id}"><span class="k ${a === 'filter' ? 'a-filter' : ''}" style="${a === 'filter' ? '' : 'background:' + ACOL(a)}"></span><span><b>${esc(z.n)}</b><br><span class="muted">${esc(doTxt(z))}</span></span><span class="num">${fmtRange(z.lo, z.hi)}</span></button>`; }).join('')}
+    <p class="small" style="margin-top:10px">${esc(ins.tip)}</p>
+    <div class="acts"><button class="btn" data-cheat="${ins.id}">Ver la ficha en la chuleta</button><button class="btn" data-cmp="${ins.id}">Comparar en la chuleta</button></div>`;
+}
+function initMap(){
+  renderMapHead();
+  $$('#mapMode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === MAP.mode));
+  $('#mapMode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMapMode(b.dataset.m); });
+  $('#mapGroup').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; MAP.group = b.dataset.g; $$('#mapGroup button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderMapRows(); });
+  $('#mapZones').addEventListener('change', e => { MAP.zones = e.target.checked; renderMapRows(); });
+  const map = $('#map');
+  map.addEventListener('pointermove', e => {
+    const mp = $('#mapRows .mp'); if (!mp) return;
+    const r = mp.getBoundingClientRect(), mr = map.getBoundingClientRect(), x = e.clientX - r.left, cur = $('#mapCur');
+    if (x < 0 || x > r.width){ cur.style.display = 'none'; return; }
+    const f = xf(x / r.width), nt = noteOf(f);
+    cur.style.display = 'block'; cur.style.left = (e.clientX - mr.left) + 'px';
+    const sp = $('span', cur); sp.textContent = fmtHz(f) + ' · ' + nt.en + ' · ' + bandOf(f).n;
+    const right = e.clientX - mr.left + sp.offsetWidth + 16 > mr.width;
+    sp.style.left = right ? 'auto' : '6px'; sp.style.right = right ? '6px' : 'auto';
+  });
+  map.addEventListener('pointerleave', () => $('#mapCur').style.display = 'none');
+  map.addEventListener('click', e => {
+    const z = e.target.closest('.mz'); if (z){ mapZone(z.dataset.i, +z.dataset.z); return; }
+    const l = e.target.closest('[data-ins]'); if (l){ mapIns(l.dataset.ins); return; }
+    const b = e.target.closest('[data-b]');
+    if (b){ const bd = BANDS.find(x => x.id === b.dataset.b); $('#mapDetail').innerHTML = `<div class="small muted">Banda</div><h2>${esc(bd.n)}</h2><div class="rng">${fmtRange(bd.lo, bd.hi)}</div><p><b>${esc(bd.w)}.</b> ${esc(bd.what)}</p><div class="kv"><b>Si sobra</b><span>${esc(bd.mas)}</span><b>Si falta</b><span>${esc(bd.menos)}</span><b>Quién vive aquí</b><span>${esc(bd.quien)}</span></div><p class="small" style="margin-top:10px">${esc(bd.tip)}</p>`; }
+  });
+  $('#mapDetail').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.z !== undefined){ mapZone(b.dataset.i, +b.dataset.z); return; }
+    if (b.dataset.cheat){ go('chuleta'); setTimeout(() => showIns(b.dataset.cheat, b.dataset.zk), 60); return; }
+    if (b.dataset.cmp){ const id = b.dataset.cmp; go('chuleta'); setTimeout(() => { if (!CS.sel.includes(id)) setSel(CS.sel.concat([id]), INS(id).n + ' añadido al espectro'); window.scrollTo({top:0}); }, 60); return; }
+    if (b.dataset.ins) mapIns(b.dataset.ins);
+  });
+  on('view', v => { if (v === 'mapa'){ renderMapRows(); drawMapPiano(); drawHeat(); } });
+  window.addEventListener('resize', () => { if (ST.view === 'mapa'){ drawMapPiano(); drawHeat(); } });
+  renderMapRows(); mapIntro();
+}
+
+// ============================================================
+// ARRANQUE
+// ============================================================
+function go(v){ if (location.hash !== '#' + v) location.hash = v; else route(); }
+function route(){
+  const v = (location.hash || '#chuleta').slice(1) === 'mapa' ? 'mapa' : 'chuleta';
+  const changed = ST.view !== v; ST.view = v;
+  $$('.view').forEach(s => s.hidden = s.id !== 'v-' + v);
+  $$('#tabs a').forEach(a => a.setAttribute('aria-current', a.dataset.v === v ? 'page' : 'false'));
+  if (changed) window.scrollTo(0, 0);
+  setHH(); setCtop(); emit('view', v);
+}
+function setCtop(){ const m = $('.cmain'); if (!m || !m.offsetParent) return; document.documentElement.style.setProperty('--ctop', Math.round(m.getBoundingClientRect().top + scrollY) + 'px'); }
+function setHH(){ const t = $('.top'); document.documentElement.style.setProperty('--hh', (getComputedStyle(t).position === 'sticky' ? t.offsetHeight : 0) + 'px'); }
+function loop(){
+  if (ST.view === 'chuleta') drawSpec();
+  requestAnimationFrame(loop);
+}
+function init(){
+  ST.view = '';
+  initCheat(); initMap();
+  window.addEventListener('hashchange', route);
+  window.addEventListener('resize', () => { setHH(); setCtop(); });
+  route();
+  requestAnimationFrame(loop);
+}
+window.__ch = {CS, computeInter, setSel, go};
+init();
+
+})();
+</script>
+</body>
+</html>
