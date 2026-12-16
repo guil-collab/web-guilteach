@@ -542,6 +542,75 @@ body{background:#111827!important;font-family:'Segoe UI',system-ui,-apple-system
     min-width:0!important;line-height:1.2!important;
   }
 }
+</style>
+<style id="ajustes-v19">
+/* sin scroll: el body ya no suma 48px a una altura del 100% */
+@media (min-height:601px){ body{height:auto!important;min-height:0!important} }
+/* Igualar + datos debajo del recuadro TAP / BPM */
+.readouts{grid-template-rows:auto auto}
+.stats-mini{font-size:12px;line-height:1.35;color:var(--muted);align-self:center}
+.stats-mini b{color:var(--ink)}
+.match-btn{
+  align-self:stretch;min-height:44px;width:100%;
+  background:linear-gradient(180deg,#3d2412,#2c190c);
+  border:1.5px solid #ff9a4d;color:#ffe0c7;font-weight:700;border-radius:12px;
+  padding:8px 10px;line-height:1.2;transition:background .2s,border-color .2s,box-shadow .2s;
+}
+.match-btn:hover{background:linear-gradient(180deg,#58331a,#3a2210);border-color:#ffb27a}
+.match-btn.synced{box-shadow:0 0 0 1px var(--green-border),0 0 12px rgba(0,255,157,.25)}
+.controls{grid-template-columns:1fr 1fr}
+/* Etiqueta del BPM original */
+.orig-caption2{font-size:12px;font-weight:700;color:#dfe7fb;letter-spacing:.02em;margin:2px 0 -4px}
+.orig-caption2 span{font-weight:500;color:var(--muted);margin-left:4px}
+.orig-box .bpm-field{border-color:#3e4a5e;box-shadow:inset 0 0 0 1px rgba(255,255,255,.03)}
+.orig-box .bpm-field:hover{border-color:#5b6b85}
+.orig-box .bpm-field:focus{outline:none;border-color:#73a7ff;box-shadow:0 0 0 2px rgba(115,167,255,.35)}
+/* Igualar: que se lea como botón */
+.match-btn{display:flex!important;align-items:center;justify-content:center;gap:10px;
+  background:linear-gradient(180deg,#ffa25c,#f07a2c)!important;border:1px solid #ffbf8a!important;color:#2a1203!important;
+  font-weight:800!important;cursor:pointer;
+  box-shadow:0 4px 0 #9c4a14,0 8px 16px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.45)!important;
+  transform:translateY(0);transition:transform .08s,box-shadow .08s,filter .15s!important}
+.match-btn:hover{filter:brightness(1.08)}
+.match-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #9c4a14,0 3px 8px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.35)!important}
+.match-btn .mi{font-size:20px;line-height:1;flex:none}
+.match-btn.synced{box-shadow:0 4px 0 #9c4a14,0 0 0 2px var(--green-border),0 0 14px rgba(0,255,157,.35)!important}
+.match-btn.blocked{filter:saturate(.35) brightness(.8)}
+/* Aviso de rango insuficiente */
+.range-warn{max-width:230px;font-size:12.5px;line-height:1.35;color:#ffd0ab;background:rgba(60,30,10,.85);border:1px solid #ff9a4d;border-radius:10px;padding:8px 10px}
+.range-warn b{color:#fff}
+.warn-fix{display:block;margin-top:6px;background:#ff9a4d;color:#2a1203;border:0;border-radius:8px;padding:5px 10px;font-weight:800;cursor:pointer}
+/* Mensaje informativo al pasar el cursor por Calibrar / Restablecer */
+.has-tip{position:relative}
+.has-tip::before,.has-tip::after{position:absolute;left:50%;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s,transform .15s;z-index:30}
+.has-tip::after{content:attr(data-tip);bottom:calc(100% + 12px);transform:translate(-50%,4px);width:min(300px,80vw);
+  background:#1a2236;border:1px solid #5b7bd6;color:#e7eeff;border-radius:10px;padding:10px 12px;
+  font-size:13px;font-weight:500;line-height:1.4;text-align:left;white-space:normal;box-shadow:0 10px 26px rgba(0,0,0,.5)}
+.has-tip::before{content:'';bottom:calc(100% + 6px);transform:translate(-50%,4px);border:6px solid transparent;border-top-color:#5b7bd6;border-bottom:0}
+.has-tip:hover::after,.has-tip:hover::before,.has-tip:focus-visible::after,.has-tip:focus-visible::before{opacity:1;visibility:visible;transform:translate(-50%,0)}
+/* Aviso de BPM igualados */
+.sync-msg{position:fixed;right:18px;top:6px;z-index:10000;font-size:13px;line-height:1.2;
+  background:rgba(0,40,26,.92);border:1px solid var(--green-border);color:var(--green);
+  font-weight:800;padding:8px 14px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.4);white-space:nowrap}
+.sync-msg.warn{background:rgba(48,26,10,.95);border-color:#ff9a4d;color:#ffd0ab}
+/* Todo a la vista en el ordenador: el fader se adapta a la altura de la ventana */
+@media (min-width:600px) and (min-height:601px){
+  .rail-wrap{min-height:0!important;margin-top:16px!important}
+  .rail{height:clamp(220px, calc(100vh - 456px), 364px)!important}
+}
+@media screen and (max-height:600px) and (orientation:landscape){
+  .readouts{flex-wrap:wrap!important}
+  .stats-mini{display:none!important}
+  .orig-caption2{font-size:8px!important;margin:0!important}.orig-caption2 span{display:none}
+  .range-warn{font-size:9px;padding:4px 6px;max-width:140px}
+  .match-btn .mi{font-size:12px}
+  .sync-msg{top:4px;right:10px;font-size:11px;padding:5px 10px}
+  .match-btn{flex:1 1 100%!important;min-height:0!important;font-size:9px!important;padding:5px 6px!important;border-radius:7px!important}
+}
+</style>
+<style id="calibracion-fix">
+.tick{transform:translateY(-50%)}
+.thumb::after{top:calc(50% - 1px)!important}
 </style></head>
 <body><nav id="gt-nav"><a href="https://guilteach.com#djs">← GuilTeach</a></nav><div id="gt-rotate-msg"><div class="gt-icon">📱 ↻</div><p>Gira el dispositivo<br>para usar esta herramienta</p></div>
   <h1>Dual Deck Vinyl Tempo Helper</h1>
@@ -558,19 +627,21 @@ body{background:#111827!important;font-family:'Segoe UI',system-ui,-apple-system
           </div>
           <div class="orig-box" role="group" aria-label="BPM original">
             <div class="orig-top"><button class="tap-btn" data-act="tapTempo" aria-label="Tap tempo L">TAP</button><span class="chip" id="chipQuartzL" hidden>QUARTZ LOCK</span></div>
+<div class="orig-caption2">BPM original de la canción <span>✎ escríbelo o usa TAP</span></div>
 <div class="bpm-edit">
               <button class="btn" data-act="bpmMinus">−</button>
               <input class="bpm-field" inputmode="decimal" step="1" min="30" max="300" value="120.0" aria-label="BPM original izquierda"/>
               <button class="btn" data-act="bpmPlus">＋</button>
             </div>
           </div>
+          <div class="stats-mini">
+            <div>Objetivo (otro deck): <b class="target">120,0 BPM</b></div>
+            <div><span class="from-center">0,00%</span> desde el centro</div>
+            <div>Offset físico: <span class="offset">0,00%</span></div>
+            <div>Notch actual: <span class="notch">0,00%</span></div>
+          </div>
+          <button class="btn match-btn" id="alignR2L" data-align><span class="mi" aria-hidden="true">⇄</span><span>Igualar BPM´s con Plato de la Derecha</span></button>
         </div>
-            <div class="orig-caption">BPM original</div>
-            <div class="orig-caption">BPM original</div>
-        <div>Objetivo (otro deck): <b class="target">120,0 BPM</b></div>
-        <div><span class="from-center">0,00%</span> desde el centro</div>
-        <div>Offset físico: <span class="offset">0,00%</span></div>
-        <div>Notch actual: <span class="notch">0,00%</span></div>
       </div>
       <div class="rail-wrap">
         <div class="range-ctrls">
@@ -581,6 +652,7 @@ body{background:#111827!important;font-family:'Segoe UI',system-ui,-apple-system
             <option value="0.16">±16%</option>
             <option value="0.20">±20%</option>
           </select>
+          <div class="range-warn" role="status" hidden></div>
         </div>
         <div class="rail" data-side="L">
           <div class="edge"></div>
@@ -592,9 +664,8 @@ body{background:#111827!important;font-family:'Segoe UI',system-ui,-apple-system
         </div>
       </div>
       <div class="controls">
-        <button class="btn" data-act="calibrate">Calibrar cero físico</button>
-        <button class="btn" data-act="resetOffset">Restablecer offset</button>
-        <button class="btn" id="alignR2L" data-align>Alinear BPM´s con Plato de la Derecha</button>
+        <button class="btn has-tip" data-act="calibrate" data-tip="Úsalo si tu plato no va a la velocidad real con el pitch en 0. Busca la marca donde suena exacto, pon ahí el fader de la app y pulsa: esa marca pasa a contar como cero y todos los cálculos (tempo, Igualar) la tienen en cuenta.">Calibrar cero físico</button>
+        <button class="btn has-tip" data-act="resetOffset" data-tip="Borra la calibración: la marca 0 vuelve a contar como velocidad real. Es lo correcto en un plato bien ajustado o con Quartz lock.">Restablecer offset</button>
       </div>
     </section>
 
@@ -609,17 +680,21 @@ body{background:#111827!important;font-family:'Segoe UI',system-ui,-apple-system
           </div>
           <div class="orig-box" role="group" aria-label="BPM original">
             <div class="orig-top"><button class="tap-btn" data-act="tapTempo" aria-label="Tap tempo R">TAP</button><span class="chip" id="chipQuartzR" hidden>QUARTZ LOCK</span></div>
+<div class="orig-caption2">BPM original de la canción <span>✎ escríbelo o usa TAP</span></div>
 <div class="bpm-edit">
               <button class="btn" data-act="bpmMinus">−</button>
               <input class="bpm-field" inputmode="decimal" step="1" min="30" max="300" value="120.0" aria-label="BPM original derecha"/>
               <button class="btn" data-act="bpmPlus">＋</button>
             </div>
           </div>
+          <div class="stats-mini">
+            <div>Objetivo (otro deck): <b class="target">120,0 BPM</b></div>
+            <div><span class="from-center">0,00%</span> desde el centro</div>
+            <div>Offset físico: <span class="offset">0,00%</span></div>
+            <div>Notch actual: <span class="notch">0,00%</span></div>
+          </div>
+          <button class="btn match-btn" id="alignL2R" data-align><span class="mi" aria-hidden="true">⇄</span><span>Igualar BPM´s con Plato de la Izquierda</span></button>
         </div>
-        <div>Objetivo (otro deck): <b class="target">120,0 BPM</b></div>
-        <div><span class="from-center">0,00%</span> desde el centro</div>
-        <div>Offset físico: <span class="offset">0,00%</span></div>
-        <div>Notch actual: <span class="notch">0,00%</span></div>
       </div>
       <div class="rail-wrap">
         <div class="range-ctrls">
@@ -630,6 +705,7 @@ body{background:#111827!important;font-family:'Segoe UI',system-ui,-apple-system
             <option value="0.16">±16%</option>
             <option value="0.20">±20%</option>
           </select>
+          <div class="range-warn" role="status" hidden></div>
         </div>
         <div class="rail" data-side="R">
           <div class="edge"></div>
@@ -641,14 +717,14 @@ body{background:#111827!important;font-family:'Segoe UI',system-ui,-apple-system
         </div>
       </div>
       <div class="controls">
-        <button class="btn" data-act="calibrate">Calibrar cero físico</button>
-        <button class="btn" data-act="resetOffset">Restablecer offset</button>
-        <button class="btn" id="alignL2R" data-align>Alinear BPM´s con Plato de la Izquierda</button>
+        <button class="btn has-tip" data-act="calibrate" data-tip="Úsalo si tu plato no va a la velocidad real con el pitch en 0. Busca la marca donde suena exacto, pon ahí el fader de la app y pulsa: esa marca pasa a contar como cero y todos los cálculos (tempo, Igualar) la tienen en cuenta.">Calibrar cero físico</button>
+        <button class="btn has-tip" data-act="resetOffset" data-tip="Borra la calibración: la marca 0 vuelve a contar como velocidad real. Es lo correcto en un plato bien ajustado o con Quartz lock.">Restablecer offset</button>
       </div>
     </section>
   </div>
 
   <div class="footer-chip">Hecho por GuilTeach</div>
+  <div class="sync-msg" id="syncMsg" role="status" aria-live="polite" hidden>✓ BPM igualados · <span></span></div>
 
 <script>
 // === Utilidades y estado ===
@@ -667,11 +743,12 @@ function effectivePitch(pNom, offset){
   const raw = pNom - offset;
   return (Math.abs(raw) <= 0.001) ? 0 : raw;
 }
-function snapIfClose(pNom, offset){
+function snapIfClose(pNom, offset, thr=0.0015){
   const raw = pNom - offset;
-  if (Math.abs(raw) <= 0.0015) return offset;
+  if (Math.abs(raw) <= thr) return offset;
   return pNom;
 }
+const SNAP_ZERO = 0.0025; // al soltar el fader a ±0,25 % del cero, se queda en el cero
 function pNomFromTempo(targetTempo, bpm, offset){
   const pEff = (targetTempo / bpm) - 1;
   return pEff + offset;
@@ -813,9 +890,10 @@ function renderDeck(deck){
   d.tempo = tempo;
 
   const y = pctToY(d.pNom, d.range);
-  deck.thumb.style.top = (y*100)+'%';
+  const topCss = `calc(10px + (100% - 20px) * ${y})`; // misma caja que .ticks (inset 10px arriba y abajo)
+  deck.thumb.style.top = topCss;
   deck.thumb.textContent = '';
-  if(deck.thumbReadout){ deck.thumbReadout.style.top = (y*100)+'%'; deck.thumbReadout.textContent = `${fmtPct(d.pNom*100)}%`; }
+  if(deck.thumbReadout){ deck.thumbReadout.style.top = topCss; deck.thumbReadout.textContent = `${fmtPct(d.pNom*100)}%`; }
   deck.thumb.setAttribute('aria-valuemin', String(-d.range*100));
   deck.thumb.setAttribute('aria-valuemax', String(d.range*100));
   deck.thumb.setAttribute('aria-valuenow', String((d.pNom*100).toFixed(2)));
@@ -839,11 +917,46 @@ function renderDeck(deck){
   const quartzOn = (pEff === 0);
   chipEl.hidden = !quartzOn;
   chipEl.classList.toggle('green', quartzOn);
+
+  // ¿Llega este plato al tempo del otro con el rango actual?
+  const warn = deck.root.querySelector('.range-warn');
+  const btn = deck.root.querySelector('.match-btn');
+  if (warn){
+    const otherTempo = state.decks[deck.key==='L'?'R':'L'].tempo;
+    const need = pNomFromTempo(otherTempo, d.bpm, d.offset);
+    const out = Math.abs(need) > d.range + 1e-9;
+    warn.hidden = !out;
+    if (btn) btn.classList.toggle('blocked', out);
+    if (out){
+      const fit = [0.08,0.10,0.16,0.20].find(r => Math.abs(need) <= r + 1e-9);
+      const html = `⚠ Con ±${Math.round(d.range*100)}% no llega a <b>${fmtBpm(otherTempo)} BPM</b>: hace falta ${need>0?'+':''}${fmtPct(need*100)}%.` +
+        (fit ? ` <button type="button" class="warn-fix" data-r="${fit.toFixed(2)}">Cambiar a ±${Math.round(fit*100)}%</button>` : ' Ni con ±20% llega.');
+      if (warn.innerHTML !== html) warn.innerHTML = html;
+    }
+  }
 }
 
 function renderAll(){
+  for (const k of ['L','R']){ const d = state.decks[k]; d.tempo = tempoFrom(d.pNom, d.bpm, d.offset); }
   renderDeck(ui.L);
   renderDeck(ui.R);
+  renderSync();
+}
+// Aviso cuando los dos platos suenan al mismo tempo
+function renderSync(){
+  const msg = document.getElementById('syncMsg'); if(!msg) return;
+  const tL = state.decks.L.tempo, tR = state.decks.R.tempo;
+  const same = fmtBpm(tL) === fmtBpm(tR);
+  msg.hidden = !same;
+  if (same) msg.querySelector('span').textContent = `${fmtBpm(tL)} BPM`;
+  document.querySelectorAll('.match-btn').forEach(b => b.classList.toggle('synced', same));
+}
+let noteTimer = null;
+function showNote(t){
+  const msg = document.getElementById('syncMsg'); if(!msg) return;
+  msg.hidden = false; msg.classList.add('warn'); msg.textContent = t;
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(()=>{ msg.classList.remove('warn'); msg.innerHTML = '✓ BPM igualados · <span></span>'; renderSync(); }, 2600);
 }
 
 // === Interacciones del fader y campo BPM ===
@@ -854,13 +967,13 @@ function addFaderInteractions(deck){
   const railRect = ()=> rail.getBoundingClientRect();
 
   function setFromClientY(clientY, opts={snap:true}){
-    const rect = railRect();
+    const rect = deck.ticks.getBoundingClientRect(); // misma caja que las marcas
     const y = clamp((clientY - rect.top) / rect.height, 0, 1);
     const d = state.decks[deck.key];
     let pNom = yToPct(y, d.range);
-    if (opts.snap) pNom = snapIfClose(pNom, state.decks[deck.key].offset);
+    if (opts.snap) pNom = snapIfClose(pNom, state.decks[deck.key].offset, SNAP_ZERO);
     state.decks[deck.key].pNom = clamp(pNom, -d.range, d.range);
-    renderDeck(deck);
+    renderAll();
   }
 
   rail.addEventListener('pointerdown', (e)=>{
@@ -882,9 +995,8 @@ function addFaderInteractions(deck){
     let p = state.decks[deck.key].pNom + dir*step;
     const d = state.decks[deck.key];
     p = clamp(p, -d.range, d.range);
-    p = snapIfClose(p, state.decks[deck.key].offset);
     state.decks[deck.key].pNom = p;
-    renderDeck(deck);
+    renderAll();
   });
 
   // Input BPM interactions (con salida a 1 decimal)
@@ -893,7 +1005,7 @@ function addFaderInteractions(deck){
       const v = Number(deck.bpmField.value.replace(',','.'));
       if (e.inputType === 'insertReplacementText' || e.inputType === undefined) {
         adjustBpmPreservingTempo(deck.key, v);
-        renderDeck(deck);
+        renderAll();
       }
     }
   });
@@ -909,16 +1021,16 @@ function addFaderInteractions(deck){
       const v = clamp(raw + delta, 30, 300);
       deck.bpmField.value = String(v.toFixed(1));
       adjustBpmPreservingTempo(deck.key, v);
-      renderDeck(deck);
+      renderAll();
     }
   });
   deck.bpmField.addEventListener('blur', ()=> commitBpmField(deck));
 
   function commitBpmField(deck){
     const val = deck.bpmField.value.trim();
-    if (val === '') { renderDeck(deck); return; }
+    if (val === '') { renderAll(); return; }
     const raw = Number(val.replace(',','.'));
-    if (!Number.isFinite(raw)) { renderDeck(deck); return; }
+    if (!Number.isFinite(raw)) { renderAll(); return; }
     adjustBpmPreservingTempo(deck.key, raw);
     renderAll();
   }
@@ -949,7 +1061,7 @@ function setRangeFor(key, newRange){
   const d = state.decks[key];
   d.range = clamp(newRange, 0.01, 0.50);
   d.pNom = clamp(d.pNom, -d.range, d.range);
-  renderDeck(ui[key]);
+  renderAll();
 }
 
 // === Alinear tempos ===
@@ -957,8 +1069,10 @@ function alignTempos(sourceKey, targetKey){
   const src = state.decks[sourceKey], tgt = state.decks[targetKey];
   const pNeeded = pNomFromTempo(tgt.tempo, src.bpm, src.offset);
   src.pNom = clamp(pNeeded, -src.range, src.range);
-  src.pNom = snapIfClose(src.pNom, src.offset);
   renderAll();
+  if (Math.abs(pNeeded) > src.range + 1e-9){
+    showNote(`No llega: harían falta ${fmtPct(pNeeded*100)}%. Sube el rango del fader.`);
+  }
 }
 
 // === Smart-press: click corto = ±0,1; mantener = aceleración 3 fases ===
@@ -969,9 +1083,9 @@ function addSmartPress(button, deckKey, direction){
   const rateSmall=120, rateMed=80, rateLarge=50;
   const T1=2000, T2=4000;
 
-  function stepSmall(){ adjustBpmPreservingTempo(deckKey, state.decks[deckKey].bpm + direction*0.1); renderDeck(ui[deckKey]); }
-  function stepMedium(){ adjustBpmPreservingTempo(deckKey, state.decks[deckKey].bpm + direction*0.25); renderDeck(ui[deckKey]); }
-  function stepLarge(){ adjustBpmPreservingTempo(deckKey, state.decks[deckKey].bpm + direction*0.5); renderDeck(ui[deckKey]); }
+  function stepSmall(){ adjustBpmPreservingTempo(deckKey, state.decks[deckKey].bpm + direction*0.1); renderAll(); }
+  function stepMedium(){ adjustBpmPreservingTempo(deckKey, state.decks[deckKey].bpm + direction*0.25); renderAll(); }
+  function stepLarge(){ adjustBpmPreservingTempo(deckKey, state.decks[deckKey].bpm + direction*0.5); renderAll(); }
 
   function start(){
     startTs=Date.now();
@@ -1025,7 +1139,7 @@ function addTapTempo(deck){
     const bpmRounded = Math.round((60000/avgMs)*10)/10;
     const d = state.decks[deck.key];
     d.bpm = clamp(bpmRounded, 30, 300); // solo cambiamos BPM original
-    renderDeck(deck);
+    renderAll();
     btn.animate([{transform:'scale(1)'},{transform:'scale(0.96)'},{transform:'scale(1)'}],{duration:140});
   }
   btn.addEventListener('click', registerTap);
@@ -1044,6 +1158,16 @@ document.addEventListener('DOMContentLoaded', ()=>{
   // Botones de alineación
   ui.alignR2L.addEventListener('click', ()=> alignTempos('L','R'));
   ui.alignL2R.addEventListener('click', ()=> alignTempos('R','L'));
+
+  document.querySelectorAll('.range-warn').forEach(w => {
+    const fix = e => {
+      const b = e.target.closest('.warn-fix'); if (!b) return;
+      e.preventDefault();
+      setRangeFor(w.closest('.deck').id === 'deckL' ? 'L' : 'R', parseFloat(b.dataset.r));
+    };
+    w.addEventListener('pointerdown', fix);                       // antes de que otro campo pierda el foco y repinte
+    w.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') fix(e); });
+  });
 
   // Smart-press en botones BPM
   addSmartPress(ui.L.bpmMinus, 'L', -1);
