@@ -647,8 +647,8 @@ body{background:#111827!important;font-family:'Segoe UI',system-ui,-apple-system
         <div class="range-ctrls">
           <label for="rangeSelectL" class="range-label">Rango del fader</label>
           <select id="rangeSelectL" class="range-select" aria-label="Selecciona rango del fader izquierda">
-            <option value="0.08">±8%</option>
-            <option value="0.10" selected>±10%</option>
+            <option value="0.08" selected>±8%</option>
+            <option value="0.10">±10%</option>
             <option value="0.16">±16%</option>
             <option value="0.20">±20%</option>
           </select>
@@ -700,8 +700,8 @@ body{background:#111827!important;font-family:'Segoe UI',system-ui,-apple-system
         <div class="range-ctrls">
           <label for="rangeSelectR" class="range-label">Rango del fader</label>
           <select id="rangeSelectR" class="range-select" aria-label="Selecciona rango del fader derecha">
-            <option value="0.08">±8%</option>
-            <option value="0.10" selected>±10%</option>
+            <option value="0.08" selected>±8%</option>
+            <option value="0.10">±10%</option>
             <option value="0.16">±16%</option>
             <option value="0.20">±20%</option>
           </select>
@@ -734,8 +734,8 @@ const clamp = (v,lo,hi)=> Math.min(hi, Math.max(lo,v));
 
 const state = {
   decks: {
-    L: { bpm:120.0, pNom:0, offset:0, tempo:120.0, range:0.10 },
-    R: { bpm:120.0, pNom:0, offset:0, tempo:120.0, range:0.10 }
+    L: { bpm:120.0, pNom:0, offset:0, tempo:120.0, range:0.08 },
+    R: { bpm:120.0, pNom:0, offset:0, tempo:120.0, range:0.08 }
   }
 };
 
